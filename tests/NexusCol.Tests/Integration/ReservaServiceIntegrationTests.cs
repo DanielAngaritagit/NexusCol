@@ -24,7 +24,9 @@ public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : 
         var tenant = new Tenant
         {
             Nombre = "Clínica de Prueba",
-            Nit = "900123456-8",
+            // Nit tiene índice único: no puede repetirse entre los tenants que siembra cada test
+            // en el mismo contenedor Postgres compartido (ver PostgresContainerFixture).
+            Nit = $"9{Random.Shared.Next(10000000, 99999999)}-1",
             Slug = $"clinica-{Guid.NewGuid():N}",
             EmailContacto = "contacto@pruebas.co",
             DiasLaborales = "0,1,2,3,4,5,6" // todos los días habilitados, para no depender del día en que corra el test
@@ -39,12 +41,15 @@ public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : 
             Activo = true
         };
 
+        // Email/UserName únicos por llamada: Identity tiene un índice único real sobre NormalizedUserName
+        // ("UserNameIndex"), así que hay que derivarlo del mismo valor, no hardcodearlo aparte.
+        var emailPaciente = $"paciente-{Guid.NewGuid():N}@pruebas.co";
         var paciente = new ApplicationUser
         {
-            UserName = $"paciente-{Guid.NewGuid():N}@pruebas.co",
-            Email = $"paciente-{Guid.NewGuid():N}@pruebas.co",
-            NormalizedEmail = "PACIENTE@PRUEBAS.CO",
-            NormalizedUserName = "PACIENTE@PRUEBAS.CO",
+            UserName = emailPaciente,
+            Email = emailPaciente,
+            NormalizedEmail = emailPaciente.ToUpperInvariant(),
+            NormalizedUserName = emailPaciente.ToUpperInvariant(),
             NombreCompleto = "Paciente de Prueba",
             TipoDocumento = TipoDocumento.CC,
             NumeroDocumento = "1000000001",
@@ -62,8 +67,14 @@ public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : 
     [Fact]
     public async Task CrearReservaAsync_EnHorarioLibre_PersisteConEstadoPendiente()
     {
-        await using var db = fixture.CreateDbContext(new FakeTenantProvider());
+        var tenantProvider = new FakeTenantProvider();
+        await using var db = fixture.CreateDbContext(tenantProvider);
         var (tenant, servicio, paciente) = await SembrarNegocioAsync(db);
+
+        // El filtro global multi-tenant de ApplicationDbContext exige que TenantIdActual esté seteado
+        // ANTES de cualquier consulta — en producción lo hace el middleware al resolver el tenant de la
+        // petición; acá lo simulamos a mano, recién después de sembrar los datos.
+        tenantProvider.TenantIdActual = tenant.Id;
         var reservaService = CrearServicio(db);
 
         var inicio = DateTime.UtcNow.AddDays(1).Date.AddHours(14);
@@ -84,8 +95,10 @@ public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : 
     [Fact]
     public async Task CrearReservaAsync_EnHorarioYaOcupado_RechazaLaReserva()
     {
-        await using var db = fixture.CreateDbContext(new FakeTenantProvider());
+        var tenantProvider = new FakeTenantProvider();
+        await using var db = fixture.CreateDbContext(tenantProvider);
         var (tenant, servicio, paciente) = await SembrarNegocioAsync(db);
+        tenantProvider.TenantIdActual = tenant.Id;
         var reservaService = CrearServicio(db);
         var inicio = DateTime.UtcNow.AddDays(2).Date.AddHours(10);
 
@@ -110,15 +123,23 @@ public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : 
     [Fact]
     public async Task FiltroGlobalMultiTenant_UnTenantNuncaVeReservasDeOtroTenant()
     {
-        await using var dbSetup = fixture.CreateDbContext(new FakeTenantProvider());
+        var tenantProviderSetup = new FakeTenantProvider();
+        await using var dbSetup = fixture.CreateDbContext(tenantProviderSetup);
         var (tenantA, servicioA, pacienteA) = await SembrarNegocioAsync(dbSetup);
         var (tenantB, servicioB, pacienteB) = await SembrarNegocioAsync(dbSetup);
 
-        var servicioParaA = CrearServicio(dbSetup);
+        var reservaServiceSetup = CrearServicio(dbSetup);
         var inicio = DateTime.UtcNow.AddDays(3).Date.AddHours(9);
 
-        await servicioParaA.CrearReservaAsync(tenantA.Id, pacienteA.Id, new CrearReservaRequest { ServicioId = servicioA.Id, FechaInicioUtc = inicio });
-        await servicioParaA.CrearReservaAsync(tenantB.Id, pacienteB.Id, new CrearReservaRequest { ServicioId = servicioB.Id, FechaInicioUtc = inicio });
+        // Cada creación necesita que TenantIdActual apunte al tenant dueño de esa reserva — igual que en
+        // producción, donde cada request trae su propio tenant resuelto.
+        tenantProviderSetup.TenantIdActual = tenantA.Id;
+        var creacionA = await reservaServiceSetup.CrearReservaAsync(tenantA.Id, pacienteA.Id, new CrearReservaRequest { ServicioId = servicioA.Id, FechaInicioUtc = inicio });
+        Assert.True(creacionA.EsExitoso, string.Join(" ", creacionA.Errores));
+
+        tenantProviderSetup.TenantIdActual = tenantB.Id;
+        var creacionB = await reservaServiceSetup.CrearReservaAsync(tenantB.Id, pacienteB.Id, new CrearReservaRequest { ServicioId = servicioB.Id, FechaInicioUtc = inicio });
+        Assert.True(creacionB.EsExitoso, string.Join(" ", creacionB.Errores));
 
         // Nos "logueamos" como tenant A (nuevo DbContext con el filtro apuntando a A) y consultamos todas las reservas.
         var tenantProviderA = new FakeTenantProvider { TenantIdActual = tenantA.Id };
@@ -129,8 +150,13 @@ public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : 
         Assert.Single(reservasVisibles);
         Assert.All(reservasVisibles, r => Assert.Equal(tenantA.Id, r.TenantId));
 
-        // Confirmamos que la reserva de B sí existe en la base (no es que falló crearla), solo que el filtro la esconde.
-        var todasSinFiltro = await dbComoTenantA.Reservas.IgnoreQueryFilters().ToListAsync();
+        // Confirmamos que la reserva de B sí existe en la base (no es que falló crearla), solo que el filtro la
+        // esconde. Acotado a los tenants de este test: el contenedor Postgres se comparte entre los tests de la
+        // clase (ver PostgresContainerFixture), así que contar "toda la tabla" arrastraría filas de otros tests.
+        var todasSinFiltro = await dbComoTenantA.Reservas
+            .IgnoreQueryFilters()
+            .Where(r => r.TenantId == tenantA.Id || r.TenantId == tenantB.Id)
+            .ToListAsync();
         Assert.Equal(2, todasSinFiltro.Count);
     }
 }

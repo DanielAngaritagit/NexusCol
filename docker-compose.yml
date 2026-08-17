@@ -7,7 +7,11 @@ services:
       POSTGRES_USER: nexuscol_app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en tu archivo .env}
     volumes:
-      - nexuscol_pgdata:/var/lib/postgresql/data
+      # Desde postgres:18 la imagen oficial espera el volumen en /var/lib/postgresql (no en el
+      # /var/lib/postgresql/data de versiones anteriores) — organiza los datos en subdirectorios
+      # por versión mayor para soportar "pg_upgrade --link". Montarlo en la ruta vieja hace que el
+      # contenedor se niegue a arrancar.
+      - nexuscol_pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nexuscol_app -d nexuscol_db"]
       interval: 5s

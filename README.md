@@ -25,7 +25,26 @@ sistema de salud colombiano.
 - Dashboard con métricas del mes y reportes PDF/Excel filtrables por fecha.
 - Panel de plataforma (SuperAdmin) para dar de alta nuevas instituciones.
 
-## Correr con Docker (recomendado)
+## Instalación con un solo comando
+
+Requiere tener [Docker](https://www.docker.com/products/docker-desktop/) instalado (si no lo está, el script
+de Windows lo instala solo). El instalador verifica Docker, genera `.env` con una contraseña aleatoria si no
+existe, construye la imagen, levanta la app + PostgreSQL, espera a que responda, y abre el navegador.
+
+**Windows (PowerShell):**
+```powershell
+.\install.ps1
+```
+
+**Linux / macOS:**
+```bash
+./install.sh
+```
+
+Verificado de punta a punta en una máquina limpia (build, migraciones, seed, login) — ver el historial de
+commits para el detalle de qué se probó.
+
+## Correr con Docker manualmente
 
 ```bash
 cp .env.example .env   # completá POSTGRES_PASSWORD y, si querés notificaciones, las variables EMAIL_*

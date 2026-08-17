@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nexuscol_db
+      POSTGRES_USER: nexuscol_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en tu archivo .env}
+    volumes:
+      - nexuscol_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexuscol_app -d nexuscol_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  webui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=nexuscol_db;Username=nexuscol_app;Password=${POSTGRES_PASSWORD}"
+      # Servidor SMTP para las notificaciones de citas (MailKit). Sin esta variable, ReservaService
+      # solo registra el error en el log y sigue funcionando (el envío de correo nunca bloquea el agendamiento).
+      Email__Host: ${EMAIL_HOST:-smtp.gmail.com}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__Username: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__FromName: NexusCol
+    ports:
+      - "8080:8080"
+
+volumes:
+  nexuscol_pgdata:

@@ -1,0 +1,66 @@
+@model CrearOperadorViewModel
+@{
+    ViewData["Title"] = "Nuevo operador";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6">
+        <h1 class="h4 mb-3">Nuevo operador</h1>
+        <div class="card">
+            <div class="card-body p-4">
+                <p class="text-nexus-muted small">
+                    Se crea la cuenta con la contraseña que pongas acá; compartísela al operador para que
+                    inicie sesión (y le recomendás cambiarla luego desde "¿Olvidaste tu contraseña?").
+                </p>
+
+                <form asp-controller="Admin" asp-action="CrearOperador" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="NombreCompleto" class="form-label"></label>
+                        <input asp-for="NombreCompleto" class="form-control" autofocus />
+                        <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-5 col-sm-4 mb-3">
+                            <label asp-for="TipoDocumento" class="form-label"></label>
+                            <select asp-for="TipoDocumento" class="form-select" asp-items="Html.GetEnumSelectList<TipoDocumento>()"></select>
+                        </div>
+                        <div class="col-7 col-sm-8 mb-3">
+                            <label asp-for="NumeroDocumento" class="form-label"></label>
+                            <input asp-for="NumeroDocumento" class="form-control" />
+                            <span asp-validation-for="NumeroDocumento" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Telefono" class="form-label"></label>
+                        <input asp-for="Telefono" class="form-control" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">Crear operador</button>
+                        <a class="btn btn-outline-secondary" asp-controller="Admin" asp-action="Operadores">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

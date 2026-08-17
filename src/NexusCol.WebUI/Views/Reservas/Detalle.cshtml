@@ -1,0 +1,93 @@
+@model ReservaDetalleDto
+@{
+    ViewData["Title"] = "Detalle de la reserva";
+    var esStaff = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Operador);
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h1 class="h4 mb-0">@Model.ServicioNombre</h1>
+                    <span class="badge badge-estado-@Model.Estado.ToString().ToLowerInvariant()">@Model.Estado</span>
+                </div>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Fecha y hora</dt>
+                    <dd class="col-sm-8">@Model.FechaInicioUtc.ToLocalTime().ToString("dddd dd 'de' MMMM 'de' yyyy, HH:mm", new System.Globalization.CultureInfo("es-CO"))</dd>
+
+                    <dt class="col-sm-4">Duración</dt>
+                    <dd class="col-sm-8">@((Model.FechaFinUtc - Model.FechaInicioUtc).TotalMinutes) minutos</dd>
+
+                    <dt class="col-sm-4">Precio del servicio</dt>
+                    <dd class="col-sm-8">@Model.ServicioPrecio.ToString("C0", new System.Globalization.CultureInfo("es-CO"))</dd>
+
+                    <dt class="col-sm-4">Cliente</dt>
+                    <dd class="col-sm-8">@Model.ClienteNombre</dd>
+
+                    @if (esStaff)
+                    {
+                        <dt class="col-sm-4">Operador asignado</dt>
+                        <dd class="col-sm-8">
+                            <form asp-controller="Reservas" asp-action="AsignarOperador" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                                <select name="operadorId" class="form-select form-select-sm" style="max-width: 260px;">
+                                    <option value="">Sin asignar</option>
+                                    @foreach (var op in (List<(Guid Id, string Nombre)>)ViewBag.Operadores)
+                                    {
+                                        <option value="@op.Id" selected="@(op.Id == Model.OperadorId)">@op.Nombre</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                            </form>
+                        </dd>
+                    }
+                    else if (Model.OperadorNombre is not null)
+                    {
+                        <dt class="col-sm-4">Atendido por</dt>
+                        <dd class="col-sm-8">@Model.OperadorNombre</dd>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Notas))
+                    {
+                        <dt class="col-sm-4">Notas</dt>
+                        <dd class="col-sm-8">@Model.Notas</dd>
+                    }
+
+                    <dt class="col-sm-4">Pago</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.TienePago)
+                        {
+                            <span>@Model.EstadoPago</span>
+                        }
+                        else if (Model.Estado != EstadoReserva.Cancelada)
+                        {
+                            <a class="btn btn-sm btn-accent" asp-controller="Pagos" asp-action="Checkout" asp-route-reservaId="@Model.Id">Pagar ahora</a>
+                        }
+                        else
+                        {
+                            <span class="text-nexus-muted">Sin pago</span>
+                        }
+                    </dd>
+                </dl>
+
+                <div class="d-flex gap-2 mt-4 flex-wrap">
+                    @if (esStaff && Model.Estado == EstadoReserva.Pendiente)
+                    {
+                        <form asp-controller="Reservas" asp-action="Confirmar" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="btn btn-primary">Confirmar reserva</button>
+                        </form>
+                    }
+                    @if (Model.Estado is EstadoReserva.Pendiente or EstadoReserva.Confirmada)
+                    {
+                        <form asp-controller="Reservas" asp-action="Cancelar" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('¿Seguro que querés cancelar esta reserva?');">
+                            <input type="hidden" name="motivo" value="Cancelada desde el detalle de la reserva." />
+                            <button type="submit" class="btn btn-outline-danger">Cancelar reserva</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

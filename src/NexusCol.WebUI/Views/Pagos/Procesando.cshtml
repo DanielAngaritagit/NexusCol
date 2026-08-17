@@ -1,0 +1,64 @@
+@model Pago
+@{
+    ViewData["Title"] = "Procesando pago";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6 text-center">
+        <div class="card">
+            <div class="card-body p-4">
+                <div id="spinner" class="my-4">
+                    <div class="spinner-border text-primary" role="status" style="width:3rem;height:3rem;"></div>
+                    <p class="text-nexus-muted mt-3 mb-0">Conectando con @Model.Pasarela...</p>
+                </div>
+
+                <div class="alert alert-light border text-start small">
+                    <strong>Modo sandbox:</strong> esta es una simulación del flujo real de ePayco/Wompi. En producción,
+                    esta pantalla la controlaría la pasarela; aquí elegís el resultado para probar el sistema.
+                    <br /><br />
+                    Referencia: <code>@Model.ReferenciaTransaccion</code>
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center mt-3">
+                    <button class="btn btn-success" onclick="enviarWebhook('APROBADA')">Simular pago aprobado</button>
+                    <button class="btn btn-outline-danger" onclick="enviarWebhook('RECHAZADA')">Simular pago rechazado</button>
+                </div>
+
+                <div id="resultado" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const referencia = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ReferenciaTransaccion));
+        const firmas = {
+            APROBADA: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)ViewBag.FirmaAprobada)),
+            RECHAZADA: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)ViewBag.FirmaRechazada))
+        };
+        const pagoId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Id));
+
+        async function enviarWebhook(estado) {
+            document.getElementById('resultado').innerHTML = '<span class="text-nexus-muted small">Enviando notificación (webhook)...</span>';
+
+            const resp = await fetch('/api/webhooks/pagos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ReferenciaTransaccion: referencia,
+                    Estado: estado,
+                    Firma: firmas[estado]
+                })
+            });
+
+            if (resp.ok) {
+                window.location.href = `/Pagos/Confirmacion?pagoId=${pagoId}`;
+            } else {
+                const error = await resp.json();
+                document.getElementById('resultado').innerHTML =
+                    `<div class="alert alert-danger small mb-0">${(error.errores || []).join(' ')}</div>`;
+            }
+        }
+    </script>
+}

@@ -1,0 +1,416 @@
+:root {
+  --nexus-primary: #2563eb;
+  --nexus-primary-dark: #1d4ed8;
+  --nexus-primary-darker: #1e3a8a;
+  --nexus-primary-light: #eff6ff;
+  --nexus-primary-soft: #dbeafe;
+  --nexus-accent: #10b981;
+  --nexus-accent-dark: #0ea271;
+  --nexus-warning: #f59e0b;
+  --nexus-danger: #dc2626;
+  --nexus-ink: #111827;
+  --nexus-muted: #6b7280;
+  --nexus-muted-2: #9ca3af;
+  --nexus-surface: #f7f9fc;
+  --nexus-border: #e5e7eb;
+  --nexus-radius-sm: 0.5rem;
+  --nexus-radius: 0.9rem;
+  --nexus-radius-lg: 1.25rem;
+  --nexus-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --nexus-shadow-md: 0 8px 24px rgba(17, 24, 39, 0.07);
+  --nexus-shadow-lg: 0 20px 45px rgba(17, 24, 39, 0.12);
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--nexus-surface);
+  color: var(--nexus-ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* ---------- Navbar ---------- */
+
+.navbar-nexus {
+  background: linear-gradient(90deg, var(--nexus-primary) 0%, var(--nexus-primary-darker) 130%);
+  box-shadow: var(--nexus-shadow-sm);
+}
+
+.navbar-brand {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.navbar-brand .brand-icon {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 0.6rem;
+  font-size: 1.1rem;
+}
+
+.navbar-brand .brand-dot {
+  color: #86efac;
+}
+
+.nav-link-nexus {
+  color: rgba(255, 255, 255, 0.85) !important;
+  font-weight: 500;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-link-nexus:hover, .nav-link-nexus.active {
+  color: #fff !important;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  border-radius: var(--nexus-radius-sm);
+  font-weight: 600;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--nexus-primary);
+  border-color: var(--nexus-primary);
+}
+
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--nexus-primary-dark);
+  border-color: var(--nexus-primary-dark);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+
+.btn-accent {
+  background-color: var(--nexus-accent);
+  border-color: var(--nexus-accent);
+  color: #fff;
+}
+
+.btn-accent:hover, .btn-accent:focus {
+  background-color: var(--nexus-accent-dark);
+  border-color: var(--nexus-accent-dark);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+}
+
+.btn-lg {
+  border-radius: var(--nexus-radius-sm);
+}
+
+/* ---------- Surfaces ---------- */
+
+.text-nexus-muted {
+  color: var(--nexus-muted);
+}
+
+.card {
+  border: 1px solid var(--nexus-border);
+  border-radius: var(--nexus-radius);
+  box-shadow: var(--nexus-shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.card-stat {
+  border-radius: var(--nexus-radius);
+  border: 1px solid var(--nexus-border);
+  background: #fff;
+  padding: 1.35rem;
+  height: 100%;
+  box-shadow: var(--nexus-shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+.card-stat::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 4px;
+  background: var(--stat-color, var(--nexus-primary));
+}
+
+.card-stat .stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: color-mix(in srgb, var(--stat-color, var(--nexus-primary)) 12%, white);
+  color: var(--stat-color, var(--nexus-primary));
+  margin-bottom: 0.75rem;
+}
+
+.card-stat .stat-value {
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.card-stat .stat-label {
+  color: var(--nexus-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.badge-estado-pendiente { background-color: var(--nexus-warning); color: #1f2937; }
+.badge-estado-confirmada { background-color: var(--nexus-primary); color: #fff; }
+.badge-estado-cancelada { background-color: #9ca3af; color: #fff; }
+.badge-estado-completada { background-color: var(--nexus-accent); color: #fff; }
+.badge-estado-noshow { background-color: var(--nexus-danger); color: #fff; }
+
+.badge {
+  font-weight: 600;
+  padding: 0.4em 0.7em;
+  border-radius: 0.5rem;
+}
+
+/* ---------- Hero ---------- */
+
+.hero-section {
+  background: radial-gradient(circle at 15% 20%, rgba(255,255,255,0.12), transparent 45%),
+              linear-gradient(135deg, var(--nexus-primary) 0%, var(--nexus-primary-darker) 100%);
+  color: #fff;
+  border-radius: var(--nexus-radius-lg);
+  padding: 3.5rem 3rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  margin-bottom: 1.25rem;
+}
+
+/* ---------- Feature / step cards ---------- */
+
+.feature-card {
+  border-radius: var(--nexus-radius);
+  border: 1px solid var(--nexus-border);
+  background: #fff;
+  padding: 1.5rem;
+  height: 100%;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--nexus-shadow-md);
+}
+
+.feature-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  background: var(--nexus-primary-light);
+  color: var(--nexus-primary);
+  margin-bottom: 1rem;
+}
+
+.step-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--nexus-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+/* ---------- Auth split layout ---------- */
+
+.auth-shell {
+  border-radius: var(--nexus-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--nexus-shadow-lg);
+  background: #fff;
+}
+
+.auth-brand-panel {
+  background: radial-gradient(circle at 20% 15%, rgba(255,255,255,0.14), transparent 45%),
+              linear-gradient(160deg, var(--nexus-primary) 0%, var(--nexus-primary-darker) 100%);
+  color: #fff;
+  padding: 3rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.auth-form-panel {
+  padding: 2.75rem 2.5rem;
+}
+
+/* ---------- Public booking / patient search ---------- */
+
+.servicio-card {
+  border-radius: var(--nexus-radius);
+  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.servicio-card:hover {
+  box-shadow: var(--nexus-shadow-md);
+  transform: translateY(-2px);
+}
+
+.servicio-card.seleccionado {
+  border-color: var(--nexus-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.horario-btn {
+  min-width: 4.5rem;
+  border-radius: 0.6rem;
+}
+
+#calendario {
+  background: #fff;
+  border-radius: var(--nexus-radius);
+  border: 1px solid var(--nexus-border);
+  padding: 1rem;
+}
+
+.fc-event {
+  cursor: pointer;
+  border: none !important;
+}
+
+/* FullCalendar's default toolbar (prev/next/today · title · view buttons) collides on narrow screens
+   because all three chunks fight for one row — stack them instead. */
+@media (max-width: 575.98px) {
+  #calendario {
+    padding: 0.75rem;
+  }
+  .fc-header-toolbar {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.6rem;
+    margin-bottom: 1rem !important;
+  }
+  .fc-toolbar-chunk {
+    display: flex;
+    justify-content: center;
+  }
+  .fc-toolbar-title {
+    font-size: 1.05rem !important;
+    text-align: center;
+  }
+  .fc-button {
+    padding: 0.3rem 0.6rem !important;
+    font-size: 0.85rem !important;
+  }
+}
+
+/* ---------- Misc ---------- */
+
+.icon-circle-sm {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nexus-primary-light);
+  color: var(--nexus-primary);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+}
+
+.empty-state .empty-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--nexus-primary-light);
+  color: var(--nexus-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  margin-bottom: 1rem;
+}
+
+.table-nexus thead th {
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--nexus-muted);
+  border-bottom-width: 1px;
+  background: #fafbfc;
+}
+
+.form-control, .form-select {
+  border-radius: var(--nexus-radius-sm);
+  border-color: var(--nexus-border);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--nexus-primary);
+  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+footer a:hover {
+  color: var(--nexus-primary) !important;
+}
+
+@media (max-width: 767.98px) {
+  .hero-section {
+    padding: 2.25rem 1.5rem;
+  }
+  .auth-brand-panel {
+    padding: 2rem 1.75rem;
+  }
+  .auth-form-panel {
+    padding: 2rem 1.5rem;
+  }
+}

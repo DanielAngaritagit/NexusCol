@@ -1,0 +1,37 @@
+@model ReporteFiltroDto
+@{
+    ViewData["Title"] = "Reportes";
+}
+
+<h1 class="h4 mb-3">Reportes</h1>
+
+<div class="card">
+    <div class="card-body p-4">
+        <p class="text-nexus-muted">Elegí un rango de fechas y exportá el detalle de reservas en PDF o Excel.</p>
+
+        <form id="formReporte" class="row g-3 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label">Desde</label>
+                <input type="date" id="fechaDesde" class="form-control" value="@Model.FechaDesde.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label">Hasta</label>
+                <input type="date" id="fechaHasta" class="form-control" value="@Model.FechaHasta.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4 d-flex gap-2">
+                <button type="button" class="btn btn-outline-danger flex-fill" onclick="exportar('ExportarPdf')">Exportar PDF</button>
+                <button type="button" class="btn btn-outline-success flex-fill" onclick="exportar('ExportarExcel')">Exportar Excel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportar(accion) {
+            const desde = document.getElementById('fechaDesde').value;
+            const hasta = document.getElementById('fechaHasta').value;
+            window.location.href = `/Admin/${accion}?fechaDesde=${desde}&fechaHasta=${hasta}`;
+        }
+    </script>
+}

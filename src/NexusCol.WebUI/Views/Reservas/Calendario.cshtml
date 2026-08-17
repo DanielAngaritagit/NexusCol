@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "Calendario de reservas";
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+    <div>
+        <h1 class="h4 mb-0">Calendario de reservas</h1>
+        <p class="text-nexus-muted small mb-0">Vista en tiempo real de todas las citas del negocio.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap small">
+        <span><span class="badge badge-estado-pendiente">&nbsp;</span> Pendiente</span>
+        <span><span class="badge badge-estado-confirmada">&nbsp;</span> Confirmada</span>
+        <span><span class="badge badge-estado-completada">&nbsp;</span> Completada</span>
+        <span><span class="badge badge-estado-cancelada">&nbsp;</span> Cancelada</span>
+        <span><span class="badge badge-estado-noshow">&nbsp;</span> No-show</span>
+    </div>
+</div>
+
+<div id="calendario"></div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" />
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales/es.global.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var calendarEl = document.getElementById('calendario');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                locale: 'es',
+                initialView: window.innerWidth < 576 ? 'timeGridDay' : 'timeGridWeek',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                height: 'auto',
+                slotMinTime: '07:00:00',
+                slotMaxTime: '20:00:00',
+                events: function (info, successCallback, failureCallback) {
+                    fetch(`/Reservas/EventosJson?desde=${info.startStr}&hasta=${info.endStr}`)
+                        .then(r => r.json())
+                        .then(data => successCallback(data.map(e => ({
+                            id: e.id,
+                            title: e.title,
+                            start: e.start,
+                            end: e.end,
+                            color: e.color
+                        }))))
+                        .catch(failureCallback);
+                },
+                eventClick: function (info) {
+                    window.location.href = `/Reservas/Detalle/${info.event.id}`;
+                }
+            });
+            calendar.render();
+        });
+    </script>
+}

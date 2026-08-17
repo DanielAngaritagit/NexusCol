@@ -1,0 +1,40 @@
+@model Pago
+@{
+    ViewData["Title"] = "Resultado del pago";
+    var aprobado = Model.Estado == EstadoPago.Aprobado;
+    var cultura = new System.Globalization.CultureInfo("es-CO");
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6 text-center">
+        <div class="card">
+            <div class="card-body p-4">
+                @if (aprobado)
+                {
+                    <div class="display-1 text-success mb-2">&#10003;</div>
+                    <h1 class="h4">¡Pago aprobado!</h1>
+                    <p class="text-nexus-muted">Tu reserva para <strong>@Model.Reserva.Servicio.Nombre</strong> quedó confirmada.</p>
+                }
+                else if (Model.Estado == EstadoPago.Rechazado)
+                {
+                    <div class="display-1 text-danger mb-2">&times;</div>
+                    <h1 class="h4">Pago rechazado</h1>
+                    <p class="text-nexus-muted">La transacción no fue aprobada. Podés intentar nuevamente desde el detalle de tu reserva.</p>
+                }
+                else
+                {
+                    <h1 class="h4">Pago pendiente</h1>
+                    <p class="text-nexus-muted">Estamos esperando la confirmación de la pasarela.</p>
+                }
+
+                <div class="text-start small bg-light rounded p-3 my-3">
+                    <div class="d-flex justify-content-between"><span>Referencia</span><code>@Model.ReferenciaTransaccion</code></div>
+                    <div class="d-flex justify-content-between"><span>Total</span><span>@Model.Total.ToString("C0", cultura)</span></div>
+                    <div class="d-flex justify-content-between"><span>Estado</span><span>@Model.Estado</span></div>
+                </div>
+
+                <a class="btn btn-primary" asp-controller="Reservas" asp-action="Detalle" asp-route-id="@Model.ReservaId">Ver mi reserva</a>
+            </div>
+        </div>
+    </div>
+</div>

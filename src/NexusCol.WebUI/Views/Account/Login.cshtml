@@ -1,0 +1,91 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-10 col-xl-9">
+        <div class="auth-shell">
+            <div class="row g-0">
+                <div class="col-lg-5 d-none d-lg-flex auth-brand-panel">
+                    <div>
+                        <div class="mb-4"><i class="bi bi-calendar2-heart" style="font-size: 2.25rem;"></i></div>
+                        <h2 class="h3 fw-bold mb-3">Bienvenido de nuevo</h2>
+                        <p class="mb-4" style="opacity: 0.9;">
+                            Iniciá sesión para gestionar el agendamiento de tu institución o consultar tus citas.
+                        </p>
+                        <div class="d-flex align-items-center gap-2 mb-2 small">
+                            <i class="bi bi-check-circle-fill"></i> Calendario en tiempo real por médico
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mb-2 small">
+                            <i class="bi bi-check-circle-fill"></i> Notificaciones automáticas por correo
+                        </div>
+                        <div class="d-flex align-items-center gap-2 small">
+                            <i class="bi bi-check-circle-fill"></i> Cumplimiento de Habeas Data
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="auth-form-panel">
+                        <h1 class="h4 mb-1">Iniciar sesión</h1>
+                        <p class="text-nexus-muted mb-4">Accedé a tu cuenta de NexusCol.</p>
+
+                        <form asp-controller="Account" asp-action="Login" method="post" novalidate>
+                            <input type="hidden" asp-for="ReturnUrl" />
+                            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="Email" class="form-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-envelope"></i></span>
+                                    <input asp-for="Email" class="form-control" autocomplete="email" autofocus />
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <label asp-for="Password" class="form-label"></label>
+                                    <a class="small" asp-controller="Account" asp-action="ForgotPassword">¿Olvidaste tu contraseña?</a>
+                                </div>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+                                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input asp-for="RecordarSesion" class="form-check-input" />
+                                <label asp-for="RecordarSesion" class="form-check-label"></label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 btn-lg">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión
+                            </button>
+                        </form>
+
+                        <hr class="my-4" />
+                        <p class="text-center small mb-0">
+                            ¿No tenés cuenta?
+                            <a asp-controller="Account" asp-action="Registro" asp-route-returnUrl="@Model.ReturnUrl">Regístrate</a>
+                        </p>
+
+                        <div class="alert alert-light border mt-4 small mb-0">
+                            <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Cuentas de prueba (seed)</div>
+                            Admin: admin@clinicavitalis.co / Admin#2026!<br />
+                            Operador (médico): operador@clinicavitalis.co / Operador#2026!<br />
+                            Cliente (paciente): paciente@ejemplo.co / Cliente#2026!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

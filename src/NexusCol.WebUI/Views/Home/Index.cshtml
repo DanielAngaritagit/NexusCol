@@ -1,0 +1,98 @@
+@{
+    ViewData["Title"] = "Inicio";
+}
+
+<div class="hero-section mb-5">
+    <div class="row align-items-center">
+        <div class="col-lg-9">
+            <span class="hero-pill"><i class="bi bi-stars"></i> Plataforma multi-tenant para el sector salud</span>
+            <h1 class="display-5 fw-bold mb-3">Agendamiento de citas médicas, sin choques de horario ni papeleo</h1>
+            <p class="lead mb-4" style="max-width: 640px;">
+                NexusCol es la plataforma multi-tenant de agendamiento clínico pensada para IPS, consultorios y centros
+                de salud en Colombia. El agendamiento lo gestiona el personal de la institución (no el paciente),
+                tal como funciona en la práctica: calendario en tiempo real por médico, pagos simulados estilo
+                Epayco/Wompi, cumplimiento de Habeas Data para datos de pacientes y reportes listos para exportar.
+            </p>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+                <a class="btn btn-light btn-lg fw-semibold" asp-controller="Reservas" asp-action="Publico" asp-route-tenant="clinica-vitalis">
+                    <i class="bi bi-hospital me-1"></i> Ver demo — Clínica Vitalis
+                </a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Ya tengo cuenta
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-calendar2-check"></i></div>
+            <h5>Sin choques de horario</h5>
+            <p class="text-nexus-muted mb-0">Validación automática de solapamiento por médico y tipo de consulta, en tiempo real.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-credit-card"></i></div>
+            <h5>Checkout simulado</h5>
+            <p class="text-nexus-muted mb-0">Flujo de pasarela colombiana con estados Pendiente / Aprobado / Rechazado y webhooks.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-shield-lock"></i></div>
+            <h5>Habeas Data</h5>
+            <p class="text-nexus-muted mb-0">Consentimiento explícito y auditoría del tratamiento de datos de pacientes, conforme a la Ley 1581 de 2012.</p>
+        </div>
+    </div>
+</div>
+
+<div class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="h3 fw-bold">¿Cómo funciona?</h2>
+        <p class="text-nexus-muted">Tres pasos, del lado del personal de la institución.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="d-flex gap-3">
+                <span class="step-circle">1</span>
+                <div>
+                    <h6 class="mb-1">Buscar o registrar al paciente</h6>
+                    <p class="text-nexus-muted small mb-0">Recepción busca al paciente por documento o correo, o lo registra en el acto.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="d-flex gap-3">
+                <span class="step-circle">2</span>
+                <div>
+                    <h6 class="mb-1">Agendar la cita</h6>
+                    <p class="text-nexus-muted small mb-0">Elige servicio, médico y horario disponible — el sistema bloquea cruces automáticamente.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="d-flex gap-3">
+                <span class="step-circle">3</span>
+                <div>
+                    <h6 class="mb-1">Notificación y pago</h6>
+                    <p class="text-nexus-muted small mb-0">El paciente recibe un correo de confirmación y puede pagar su copago en línea.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0" style="background: var(--nexus-primary-light);">
+    <div class="card-body p-4 p-md-5 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <h3 class="h4 mb-1">¿Administrás varias sedes o negocios?</h3>
+            <p class="text-nexus-muted mb-0">NexusCol es multi-tenant: cada institución tiene su propio calendario, servicios, personal y facturación.</p>
+        </div>
+        <a class="btn btn-primary btn-lg flex-shrink-0" asp-controller="Account" asp-action="Login">
+            <i class="bi bi-arrow-right-circle me-1"></i> Entrar a mi cuenta
+        </a>
+    </div>
+</div>

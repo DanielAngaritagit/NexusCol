@@ -1,0 +1,60 @@
+@model List<Reserva>
+@{
+    ViewData["Title"] = "Mis citas";
+}
+
+<h1 class="h4 mb-3"><i class="bi bi-calendar3 me-2 text-primary"></i>Mis citas</h1>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-icon mx-auto"><i class="bi bi-calendar-x"></i></div>
+            <p class="text-nexus-muted mb-1 mt-2">Todavía no tenés citas agendadas.</p>
+            <p class="text-nexus-muted small mb-0">Comunicate con la institución para que te agenden una cita.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-nexus align-middle bg-white mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Servicio</th>
+                        <th>Estado</th>
+                        <th>Pago</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reserva in Model)
+                    {
+                        <tr>
+                            <td><i class="bi bi-clock text-nexus-muted me-1"></i>@reserva.FechaInicioUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@reserva.Servicio.Nombre</td>
+                            <td><span class="badge badge-estado-@reserva.Estado.ToString().ToLowerInvariant()">@reserva.Estado</span></td>
+                            <td>
+                                @if (reserva.Pago is null)
+                                {
+                                    <a class="btn btn-sm btn-accent" asp-controller="Pagos" asp-action="Checkout" asp-route-reservaId="@reserva.Id">
+                                        <i class="bi bi-credit-card me-1"></i>Pagar
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-nexus-muted small">@reserva.Pago.Estado</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Reservas" asp-action="Detalle" asp-route-id="@reserva.Id">Ver</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

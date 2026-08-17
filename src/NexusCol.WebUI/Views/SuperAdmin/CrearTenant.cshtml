@@ -1,0 +1,100 @@
+@model CrearTenantViewModel
+@{
+    ViewData["Title"] = "Nuevo negocio";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <h1 class="h4 mb-3">Nuevo negocio</h1>
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-controller="SuperAdmin" asp-action="CrearTenant" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <h2 class="h6 mb-3">Datos del negocio</h2>
+                    <div class="row">
+                        <div class="col-sm-8 mb-3">
+                            <label asp-for="Nombre" class="form-label"></label>
+                            <input asp-for="Nombre" class="form-control" autofocus />
+                            <span asp-validation-for="Nombre" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="Nit" class="form-label"></label>
+                            <input asp-for="Nit" class="form-control" placeholder="900123456-8" />
+                            <span asp-validation-for="Nit" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Slug" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">/reservar/</span>
+                            <input asp-for="Slug" class="form-control" placeholder="mi-negocio" />
+                        </div>
+                        <span asp-validation-for="Slug" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="EmailContacto" class="form-label"></label>
+                            <input asp-for="EmailContacto" class="form-control" />
+                            <span asp-validation-for="EmailContacto" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="TelefonoContacto" class="form-label"></label>
+                            <input asp-for="TelefonoContacto" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ColorPrimarioHex" class="form-label"></label>
+                        <input asp-for="ColorPrimarioHex" type="color" class="form-control form-control-color" />
+                    </div>
+
+                    <hr />
+
+                    <h2 class="h6 mb-3">Cuenta del primer administrador</h2>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="AdminNombreCompleto" class="form-label"></label>
+                            <input asp-for="AdminNombreCompleto" class="form-control" />
+                            <span asp-validation-for="AdminNombreCompleto" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="AdminEmail" class="form-label"></label>
+                            <input asp-for="AdminEmail" class="form-control" />
+                            <span asp-validation-for="AdminEmail" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-5 col-sm-4 mb-3">
+                            <label asp-for="AdminTipoDocumento" class="form-label"></label>
+                            <select asp-for="AdminTipoDocumento" class="form-select" asp-items="Html.GetEnumSelectList<TipoDocumento>()"></select>
+                        </div>
+                        <div class="col-7 col-sm-8 mb-3">
+                            <label asp-for="AdminNumeroDocumento" class="form-label"></label>
+                            <input asp-for="AdminNumeroDocumento" class="form-control" />
+                            <span asp-validation-for="AdminNumeroDocumento" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="AdminPassword" class="form-label"></label>
+                        <input asp-for="AdminPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="AdminPassword" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">Crear negocio</button>
+                        <a class="btn btn-outline-secondary" asp-controller="SuperAdmin" asp-action="Tenants">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

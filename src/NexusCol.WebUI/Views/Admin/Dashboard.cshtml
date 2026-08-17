@@ -1,0 +1,164 @@
+@model DashboardMetricasDto
+@{
+    ViewData["Title"] = "Panel de administración";
+    var cultura = new System.Globalization.CultureInfo("es-CO");
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-2">
+    <div>
+        <h1 class="h4 mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Panel de administración</h1>
+        <p class="text-nexus-muted small mb-0">Métricas del mes en curso.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-accent btn-sm" asp-controller="Reservas" asp-action="Agendar"><i class="bi bi-plus-circle me-1"></i>Agendar cita</a>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="Reservas" asp-action="Calendario"><i class="bi bi-calendar3 me-1"></i>Calendario</a>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="Admin" asp-action="Servicios"><i class="bi bi-clipboard2-pulse me-1"></i>Servicios</a>
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Admin" asp-action="Operadores"><i class="bi bi-people me-1"></i>Operadores</a>
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Admin" asp-action="Configuracion"><i class="bi bi-gear me-1"></i>Configuración</a>
+        }
+        <a class="btn btn-primary btn-sm" asp-controller="Admin" asp-action="Reportes"><i class="bi bi-file-earmark-bar-graph me-1"></i>Reportes</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card-stat" style="--stat-color:#2563eb;">
+            <div class="stat-icon"><i class="bi bi-calendar2-week"></i></div>
+            <div class="stat-label">Citas del mes</div>
+            <div class="stat-value">@Model.TotalReservasMes</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card-stat" style="--stat-color:#10b981;">
+            <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+            <div class="stat-label">Ingresos del mes</div>
+            <div class="stat-value">@Model.IngresosMes.ToString("C0", cultura)</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card-stat" style="--stat-color:#0ea5e9;">
+            <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="stat-label">Tasa de ocupación</div>
+            <div class="stat-value">@Model.TasaOcupacionPorcentaje%</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card-stat" style="--stat-color:#dc2626;">
+            <div class="stat-icon"><i class="bi bi-calendar2-x"></i></div>
+            <div class="stat-label">Tasa de cancelación</div>
+            <div class="stat-value">@Model.TasaCancelacionPorcentaje%</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Servicios más reservados</h2>
+                @if (Model.ServiciosMasReservados.Any())
+                {
+                    <canvas id="chartServicios" height="220" role="img"
+                            aria-label="Cantidad de reservas por servicio, ordenadas de mayor a menor."></canvas>
+                    <table class="table table-sm mt-3 small mb-0">
+                        <thead><tr><th>Servicio</th><th class="text-end">Reservas</th><th class="text-end">Ingresos</th></tr></thead>
+                        <tbody>
+                        @foreach (var s in Model.ServiciosMasReservados)
+                        {
+                            <tr><td>@s.Nombre</td><td class="text-end">@s.CantidadReservas</td><td class="text-end">@s.IngresosGenerados.ToString("C0", cultura)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-icon mx-auto"><i class="bi bi-bar-chart"></i></div>
+                        <p class="text-nexus-muted small mb-0 mt-2">Todavía no hay reservas este mes.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Ingresos por día</h2>
+                @if (Model.IngresosPorDia.Any())
+                {
+                    <canvas id="chartIngresos" height="220" role="img"
+                            aria-label="Ingresos confirmados por día del mes en curso."></canvas>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-icon mx-auto"><i class="bi bi-graph-up"></i></div>
+                        <p class="text-nexus-muted small mb-0 mt-2">Todavía no hay pagos aprobados este mes.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        const paletaCategorica = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
+        const inkSecondary = '#52514e';
+        const gridColor = '#e1e0d9';
+
+        Chart.defaults.color = inkSecondary;
+        Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+        const datosServicios = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ServiciosMasReservados.Select(s => new { s.Nombre, s.CantidadReservas })));
+        if (datosServicios.length) {
+            new Chart(document.getElementById('chartServicios'), {
+                type: 'bar',
+                data: {
+                    labels: datosServicios.map(s => s.Nombre),
+                    datasets: [{
+                        data: datosServicios.map(s => s.CantidadReservas),
+                        backgroundColor: datosServicios.map((_, i) => paletaCategorica[i % paletaCategorica.length]),
+                        borderRadius: 4,
+                        maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { precision: 0 } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        const datosIngresos = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IngresosPorDia.Select(i => new { Fecha = i.Fecha.ToString("dd/MM"), i.Total })));
+        if (datosIngresos.length) {
+            new Chart(document.getElementById('chartIngresos'), {
+                type: 'bar',
+                data: {
+                    labels: datosIngresos.map(i => i.Fecha),
+                    datasets: [{
+                        data: datosIngresos.map(i => i.Total),
+                        backgroundColor: '#2a78d6',
+                        borderRadius: 4,
+                        maxBarThickness: 24
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: gridColor }, ticks: { callback: v => '$' + Number(v).toLocaleString('es-CO') } }
+                    }
+                }
+            });
+        }
+    </script>
+}

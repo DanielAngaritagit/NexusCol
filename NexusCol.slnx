@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NexusCol.Application/NexusCol.Application.csproj" />
+    <Project Path="src/NexusCol.Domain/NexusCol.Domain.csproj" />
+    <Project Path="src/NexusCol.Infrastructure/NexusCol.Infrastructure.csproj" />
+    <Project Path="src/NexusCol.WebUI/NexusCol.WebUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NexusCol.Tests/NexusCol.Tests.csproj" />
+  </Folder>
+</Solution>

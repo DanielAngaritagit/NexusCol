@@ -1,0 +1,65 @@
+@model List<ServicioReservable>
+@{
+    ViewData["Title"] = "Servicios";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Servicios</h1>
+    @if (User.IsInRole(AppRoles.Admin))
+    {
+        <a class="btn btn-primary btn-sm" asp-controller="Admin" asp-action="CrearServicio">+ Nuevo servicio</a>
+    }
+</div>
+
+<div class="table-responsive">
+    <table class="table align-middle bg-white">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Duración</th>
+                <th>Precio</th>
+                <th>Estado</th>
+                @if (User.IsInRole(AppRoles.Admin))
+                {
+                    <th></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var servicio in Model)
+        {
+            <tr>
+                <td>
+                    <div class="fw-semibold">@servicio.Nombre</div>
+                    <div class="text-nexus-muted small">@servicio.Descripcion</div>
+                </td>
+                <td>@servicio.DuracionMinutos min</td>
+                <td>@servicio.Precio.ToString("C0", new System.Globalization.CultureInfo("es-CO"))</td>
+                <td>
+                    @if (servicio.Activo)
+                    {
+                        <span class="badge badge-estado-confirmada">Activo</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-estado-cancelada">Inactivo</span>
+                    }
+                </td>
+                @if (User.IsInRole(AppRoles.Admin))
+                {
+                    <td class="text-end">
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Admin" asp-action="EditarServicio" asp-route-id="@servicio.Id">Editar</a>
+                            <form asp-controller="Admin" asp-action="ToggleServicio" asp-route-id="@servicio.Id" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    @(servicio.Activo ? "Desactivar" : "Activar")
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

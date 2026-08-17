@@ -1,0 +1,87 @@
+@model CheckoutResumenDto
+@{
+    ViewData["Title"] = "Checkout";
+    var tenant = (Tenant)ViewBag.Tenant;
+    var reserva = (Reserva)ViewBag.Reserva;
+    var cultura = new System.Globalization.CultureInfo("es-CO");
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6">
+        <h1 class="h4 mb-1">Confirmar y pagar</h1>
+        <p class="text-nexus-muted mb-4">@reserva.Servicio.Nombre — @reserva.FechaInicioUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><span>Subtotal</span><span>@Model.Subtotal.ToString("C0", cultura)</span></div>
+                <div class="d-flex justify-content-between"><span>IVA</span><span>@Model.IvaMonto.ToString("C0", cultura)</span></div>
+                <div class="d-flex justify-content-between"><span>Propina</span><span id="propinaTexto">@Model.PropinaMonto.ToString("C0", cultura)</span></div>
+                <hr />
+                <div class="d-flex justify-content-between fw-bold fs-5"><span>Total</span><span id="totalTexto">@Model.Total.ToString("C0", cultura)</span></div>
+            </div>
+        </div>
+
+        <form asp-controller="Pagos" asp-action="IniciarCheckout" method="post">
+            <input type="hidden" name="ReservaId" value="@Model.ReservaId" />
+
+            <div class="mb-3">
+                <label class="form-label">Pasarela de pago</label>
+                <select name="Pasarela" class="form-select">
+                    <option value="@((int)PasarelaPago.Epayco)">ePayco</option>
+                    <option value="@((int)PasarelaPago.Wompi)">Wompi</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Método de pago</label>
+                <select name="MetodoPago" class="form-select">
+                    <option>Tarjeta de crédito</option>
+                    <option>PSE</option>
+                    <option>Nequi</option>
+                    <option>Efectivo (Efecty/Baloto)</option>
+                </select>
+            </div>
+
+            @if (tenant.PermitePropina)
+            {
+                <div class="mb-3">
+                    <label class="form-label">Propina opcional</label>
+                    <input type="number" name="PropinaMonto" id="propinaInput" class="form-control" min="0" step="1000" value="0"
+                           data-subtotal="@Model.Subtotal" data-iva="@Model.IvaMonto" />
+                </div>
+            }
+            else
+            {
+                <input type="hidden" name="PropinaMonto" value="0" />
+            }
+
+            <div class="form-check mb-4">
+                <input type="checkbox" name="AceptaHabeasData" value="true" class="form-check-input" id="aceptaHabeasData" required />
+                <label class="form-check-label small" for="aceptaHabeasData">
+                    Autorizo compartir mis datos con la pasarela de pago para procesar esta transacción, conforme a la
+                    <a asp-controller="Home" asp-action="Privacy" target="_blank">política de tratamiento de datos</a>.
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-accent w-100 btn-lg">Pagar @Model.Total.ToString("C0", cultura)</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const propinaInput = document.getElementById('propinaInput');
+        if (propinaInput) {
+            propinaInput.addEventListener('input', () => {
+                const subtotal = parseFloat(propinaInput.dataset.subtotal);
+                const iva = parseFloat(propinaInput.dataset.iva);
+                const propina = parseFloat(propinaInput.value || '0');
+                const total = subtotal + iva + propina;
+                const formatoCop = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+                document.getElementById('propinaTexto').textContent = formatoCop.format(propina);
+                document.getElementById('totalTexto').textContent = formatoCop.format(total);
+                document.querySelector('button[type="submit"]').textContent = `Pagar ${formatoCop.format(total)}`;
+            });
+        }
+    </script>
+}

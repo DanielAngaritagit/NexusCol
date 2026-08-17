@@ -1,0 +1,264 @@
+@model List<ServicioReservable>
+@{
+    ViewData["Title"] = "Agendar cita";
+}
+
+<h1 class="h4 mb-1"><i class="bi bi-calendar2-plus me-2 text-primary"></i>Agendar cita</h1>
+<p class="text-nexus-muted small mb-4">El agendamiento lo gestiona el personal de la institución en nombre del paciente.</p>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="step-circle" style="width:32px;height:32px;font-size:0.9rem;">1</span>
+                    <h2 class="h6 mb-0">Paciente</h2>
+                </div>
+
+                <div id="pacienteSeleccionado" class="d-none alert alert-light border small">
+                    <div class="fw-semibold"><i class="bi bi-person-check-fill text-success me-1"></i><span id="pacienteNombre"></span></div>
+                    <div class="text-nexus-muted" id="pacienteDocumento"></div>
+                    <button type="button" class="btn btn-sm btn-link p-0 mt-1" onclick="cambiarPaciente()">Cambiar paciente</button>
+                </div>
+
+                <div id="buscarPacienteBox">
+                    <label class="form-label small">Buscar por nombre, documento o correo</label>
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" id="inputBuscarPaciente" class="form-control" placeholder="Mínimo 3 caracteres..." autocomplete="off" />
+                    </div>
+                    <div id="resultadosPacientes" class="list-group mb-3"></div>
+
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-bs-toggle="collapse" data-bs-target="#formNuevoPaciente">
+                        <i class="bi bi-person-plus me-1"></i>Registrar paciente nuevo
+                    </button>
+
+                    <div class="collapse mt-3" id="formNuevoPaciente">
+                        <div class="mb-2">
+                            <label class="form-label small">Nombre completo</label>
+                            <input type="text" id="npNombre" class="form-control form-control-sm" />
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-5">
+                                <label class="form-label small">Documento</label>
+                                <select id="npTipoDocumento" class="form-select form-select-sm">
+                                    <option value="1">CC</option>
+                                    <option value="2">NIT</option>
+                                    <option value="3">CE</option>
+                                    <option value="4">PAS</option>
+                                </select>
+                            </div>
+                            <div class="col-7">
+                                <label class="form-label small">&nbsp;</label>
+                                <input type="text" id="npNumeroDocumento" class="form-control form-control-sm" placeholder="Número" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Correo</label>
+                            <input type="email" id="npEmail" class="form-control form-control-sm" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Teléfono (opcional)</label>
+                            <input type="text" id="npTelefono" class="form-control form-control-sm" />
+                        </div>
+                        <div class="form-check mb-2">
+                            <input type="checkbox" id="npHabeasData" class="form-check-input" />
+                            <label class="form-check-label small" for="npHabeasData">
+                                El paciente autorizó el tratamiento de sus datos personales (Ley 1581 de 2012).
+                            </label>
+                        </div>
+                        <div id="npError" class="text-danger small mb-2 d-none"></div>
+                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="registrarPaciente()">
+                            <i class="bi bi-check2-circle me-1"></i>Registrar y seleccionar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="step-circle" style="width:32px;height:32px;font-size:0.9rem;">2</span>
+                    <h2 class="h6 mb-0">Servicio</h2>
+                </div>
+                <div class="row g-3" id="listaServicios">
+                    @foreach (var servicio in Model)
+                    {
+                        <div class="col-sm-6">
+                            <div class="card servicio-card h-100" data-servicio-id="@servicio.Id">
+                                <div class="card-body">
+                                    <h3 class="h6 mb-1">@servicio.Nombre</h3>
+                                    <p class="text-nexus-muted small mb-2">@servicio.Descripcion</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold">@servicio.Precio.ToString("C0", new System.Globalization.CultureInfo("es-CO"))</span>
+                                        <span class="badge bg-light text-dark border">@servicio.DuracionMinutos min</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="step-circle" style="width:32px;height:32px;font-size:0.9rem;">3</span>
+                    <h2 class="h6 mb-0">Fecha y horario</h2>
+                </div>
+                <div class="mb-3" style="max-width: 220px;">
+                    <input type="date" id="fechaInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" disabled />
+                </div>
+                <div id="horariosContainer" class="d-flex flex-wrap gap-2 mb-3">
+                    <p class="text-nexus-muted small mb-0">Elegí un paciente y un servicio primero.</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small">Notas (opcional)</label>
+                    <textarea id="inputNotas" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="formAgendar" asp-controller="Reservas" asp-action="CrearParaPaciente" method="post" class="d-none">
+    <input type="hidden" name="pacienteId" id="inputPacienteId" />
+    <input type="hidden" name="servicioId" id="inputServicioId" />
+    <input type="hidden" name="fechaInicioEpochMs" id="inputFechaInicioEpochMs" />
+    <input type="hidden" name="notas" id="inputNotasHidden" />
+</form>
+
+@section Scripts {
+<script>
+    let pacienteSeleccionadoId = null;
+    let servicioSeleccionado = null;
+    let debounceTimer = null;
+
+    document.getElementById('inputBuscarPaciente').addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        const query = e.target.value.trim();
+        const contenedor = document.getElementById('resultadosPacientes');
+        if (query.length < 3) { contenedor.innerHTML = ''; return; }
+
+        debounceTimer = setTimeout(async () => {
+            const resp = await fetch(`/Reservas/BuscarPacientes?query=${encodeURIComponent(query)}`);
+            const pacientes = await resp.json();
+            contenedor.innerHTML = '';
+            pacientes.forEach(p => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'list-group-item list-group-item-action';
+                item.innerHTML = `<div class="fw-semibold">${p.nombreCompleto}</div><div class="small text-nexus-muted">${p.numeroDocumento} — ${p.email}</div>`;
+                item.addEventListener('click', () => seleccionarPaciente(p.id, p.nombreCompleto, p.numeroDocumento));
+                contenedor.appendChild(item);
+            });
+        }, 300);
+    });
+
+    function seleccionarPaciente(id, nombre, documento) {
+        pacienteSeleccionadoId = id;
+        document.getElementById('pacienteNombre').textContent = nombre;
+        document.getElementById('pacienteDocumento').textContent = documento;
+        document.getElementById('pacienteSeleccionado').classList.remove('d-none');
+        document.getElementById('buscarPacienteBox').classList.add('d-none');
+        document.getElementById('fechaInput').disabled = !servicioSeleccionado;
+    }
+
+    function cambiarPaciente() {
+        pacienteSeleccionadoId = null;
+        document.getElementById('pacienteSeleccionado').classList.add('d-none');
+        document.getElementById('buscarPacienteBox').classList.remove('d-none');
+    }
+
+    async function registrarPaciente() {
+        const errorBox = document.getElementById('npError');
+        errorBox.classList.add('d-none');
+
+        const token = document.querySelector('#formAgendar input[name="__RequestVerificationToken"]')?.value;
+        const body = new URLSearchParams({
+            NombreCompleto: document.getElementById('npNombre').value,
+            Email: document.getElementById('npEmail').value,
+            TipoDocumento: document.getElementById('npTipoDocumento').value,
+            NumeroDocumento: document.getElementById('npNumeroDocumento').value,
+            Telefono: document.getElementById('npTelefono').value,
+            AceptaHabeasData: document.getElementById('npHabeasData').checked,
+            __RequestVerificationToken: token
+        });
+
+        const resp = await fetch('/Reservas/RegistrarPaciente', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString()
+        });
+
+        if (!resp.ok) {
+            const error = await resp.json();
+            errorBox.textContent = error.error || 'No se pudo registrar el paciente.';
+            errorBox.classList.remove('d-none');
+            return;
+        }
+
+        const paciente = await resp.json();
+        seleccionarPaciente(paciente.id, paciente.nombreCompleto, paciente.numeroDocumento);
+    }
+
+    document.querySelectorAll('.servicio-card').forEach(card => {
+        card.addEventListener('click', () => {
+            document.querySelectorAll('.servicio-card').forEach(c => c.classList.remove('seleccionado'));
+            card.classList.add('seleccionado');
+            servicioSeleccionado = card.dataset.servicioId;
+            document.getElementById('fechaInput').disabled = false;
+            cargarHorarios();
+        });
+    });
+
+    document.getElementById('fechaInput').addEventListener('change', cargarHorarios);
+
+    async function cargarHorarios() {
+        const contenedor = document.getElementById('horariosContainer');
+        if (!servicioSeleccionado) return;
+
+        const fecha = document.getElementById('fechaInput').value;
+        contenedor.innerHTML = '<p class="text-nexus-muted small mb-0">Cargando horarios...</p>';
+
+        const resp = await fetch(`/Reservas/HorariosDisponibles?servicioId=${servicioSeleccionado}&fecha=${fecha}`);
+        const horarios = await resp.json();
+
+        if (!horarios.length) {
+            contenedor.innerHTML = '<p class="text-nexus-muted small mb-0">No hay horarios disponibles para esa fecha.</p>';
+            return;
+        }
+
+        contenedor.innerHTML = '';
+        horarios.forEach(h => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-primary horario-btn';
+            btn.textContent = h.local;
+            btn.addEventListener('click', () => confirmarAgendamiento(h.utc, btn));
+            contenedor.appendChild(btn);
+        });
+    }
+
+    function confirmarAgendamiento(utc, btn) {
+        if (!pacienteSeleccionadoId) {
+            alert('Primero elegí o registrá un paciente.');
+            return;
+        }
+
+        document.querySelectorAll('.horario-btn').forEach(b => b.classList.remove('btn-primary', 'active'));
+        btn.classList.add('btn-primary', 'active');
+
+        document.getElementById('inputPacienteId').value = pacienteSeleccionadoId;
+        document.getElementById('inputServicioId').value = servicioSeleccionado;
+        document.getElementById('inputFechaInicioEpochMs').value = new Date(utc).getTime();
+        document.getElementById('inputNotasHidden').value = document.getElementById('inputNotas').value;
+        document.getElementById('formAgendar').submit();
+    }
+</script>
+}

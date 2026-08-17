@@ -1,0 +1,299 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using NexusCol.Application.DTOs;
+using NexusCol.Application.Interfaces;
+using NexusCol.Application.Validation;
+using NexusCol.Domain.Common;
+using NexusCol.Infrastructure.Identity;
+using NexusCol.Infrastructure.Persistence;
+
+namespace NexusCol.WebUI.Controllers;
+
+/// <summary>
+/// El agendamiento lo hace el personal de la IPS/EPS (Admin/Operador), no el paciente: así funciona en la
+/// práctica el sistema de salud colombiano — el paciente no se autoagenda, lo agenda la entidad de salud.
+/// El paciente solo consulta y paga sus propias citas (ver MisReservas/Detalle/Checkout).
+/// </summary>
+public class ReservasController(
+    IReservaService reservaService,
+    ITenantProvider tenantProvider,
+    ApplicationDbContext db,
+    UserManager<ApplicationUser> userManager) : Controller
+{
+    private Guid TenantId => tenantProvider.TenantIdActual
+        ?? throw new InvalidOperationException("No se pudo resolver el negocio (tenant) de la petición.");
+
+    private Guid UsuarioId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    /// <summary>Página pública informativa de un negocio: /reservar/{tenant} — muestra servicios y datos de contacto. No permite autoagendar.</summary>
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Publico(string tenant)
+    {
+        var tenantEntity = await db.Tenants.SingleOrDefaultAsync(t => t.Slug == tenant && t.Activo);
+        if (tenantEntity is null) return NotFound();
+
+        var servicios = await db.Servicios
+            .Where(s => s.TenantId == tenantEntity.Id && s.Activo)
+            .OrderBy(s => s.Nombre)
+            .ToListAsync();
+
+        ViewBag.Tenant = tenantEntity;
+        return View(servicios);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Cliente)]
+    public async Task<IActionResult> MisReservas()
+    {
+        var reservas = await db.Reservas
+            .Include(r => r.Servicio)
+            .Include(r => r.Pago)
+            .Where(r => r.TenantId == TenantId && r.ClienteId == UsuarioId)
+            .OrderByDescending(r => r.FechaInicioUtc)
+            .ToListAsync();
+
+        return View(reservas);
+    }
+
+    // ---------------------------------------------------------------------
+    // Agendamiento por personal de la entidad de salud (Admin/Operador).
+    // ---------------------------------------------------------------------
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    public async Task<IActionResult> Agendar()
+    {
+        var servicios = await db.Servicios.Where(s => s.TenantId == TenantId && s.Activo).OrderBy(s => s.Nombre).ToListAsync();
+        return View(servicios);
+    }
+
+    /// <summary>Búsqueda AJAX de pacientes ya registrados (por nombre, documento o correo), para que el personal los seleccione al agendar.</summary>
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    public async Task<IActionResult> BuscarPacientes(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query) || query.Length < 3) return Json(Array.Empty<PacienteBusquedaDto>());
+
+        var clienteRoleId = await db.Roles.Where(r => r.Name == AppRoles.Cliente).Select(r => r.Id).SingleOrDefaultAsync();
+        if (clienteRoleId == Guid.Empty) return Json(Array.Empty<PacienteBusquedaDto>());
+
+        var patron = $"%{query}%";
+        var pacientes = await db.Users
+            .Where(u => u.TenantId == TenantId && db.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == clienteRoleId) &&
+                        (EF.Functions.ILike(u.NombreCompleto, patron) || EF.Functions.ILike(u.NumeroDocumento, patron) || EF.Functions.ILike(u.Email!, patron)))
+            .OrderBy(u => u.NombreCompleto)
+            .Take(10)
+            .Select(u => new PacienteBusquedaDto(u.Id, u.NombreCompleto, u.NumeroDocumento, u.Email!))
+            .ToListAsync();
+
+        return Json(pacientes);
+    }
+
+    /// <summary>Registra un paciente nuevo (walk-in o telefónico) para poder agendarle una cita en el acto.</summary>
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegistrarPaciente(RegistroClienteRequest request)
+    {
+        if (!ColombianIdValidator.EsValido(request.TipoDocumento, request.NumeroDocumento))
+            return BadRequest(new { error = "El número de documento no es válido para el tipo seleccionado." });
+
+        if (string.IsNullOrWhiteSpace(request.NombreCompleto) || string.IsNullOrWhiteSpace(request.Email))
+            return BadRequest(new { error = "Nombre y correo son obligatorios." });
+
+        if (!request.AceptaHabeasData)
+            return BadRequest(new { error = "El paciente debe autorizar el tratamiento de sus datos personales." });
+
+        var paciente = new ApplicationUser
+        {
+            UserName = request.Email,
+            Email = request.Email,
+            EmailConfirmed = true,
+            NombreCompleto = request.NombreCompleto,
+            TipoDocumento = request.TipoDocumento,
+            NumeroDocumento = request.NumeroDocumento,
+            PhoneNumber = request.Telefono,
+            TenantId = TenantId,
+            AceptoHabeasData = true,
+            FechaAceptacionHabeasData = DateTime.UtcNow
+        };
+
+        // El paciente no define su propia contraseña acá (lo registra el personal en recepción/teléfono);
+        // si más adelante quiere entrar a ver sus citas, usa "¿Olvidaste tu contraseña?" con su correo.
+        var resultado = await userManager.CreateAsync(paciente, GenerarPasswordTemporal());
+        if (!resultado.Succeeded)
+            return BadRequest(new { error = string.Join(" ", resultado.Errors.Select(e => e.Description)) });
+
+        await userManager.AddToRoleAsync(paciente, AppRoles.Cliente);
+
+        db.ConsentimientosAuditoria.Add(new NexusCol.Domain.Entities.ConsentimientoAuditoria
+        {
+            TenantId = TenantId,
+            UsuarioId = paciente.Id,
+            Aceptado = true,
+            DireccionIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            UserAgent = $"Registrado por personal (usuario {UsuarioId}) — {Request.Headers.UserAgent}"
+        });
+        await db.SaveChangesAsync();
+
+        return Json(new PacienteBusquedaDto(paciente.Id, paciente.NombreCompleto, paciente.NumeroDocumento, paciente.Email!));
+    }
+
+    private static string GenerarPasswordTemporal() => $"Temp{Guid.NewGuid():N}".Substring(0, 12) + "#26!";
+
+    /// <summary>Franjas horarias disponibles para un servicio en una fecha (AJAX, usado por el personal al agendar).</summary>
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    public async Task<IActionResult> HorariosDisponibles(Guid servicioId, DateOnly fecha)
+    {
+        var horarios = await reservaService.ObtenerHorariosDisponiblesAsync(TenantId, servicioId, fecha);
+        return Json(horarios.Select(h => new { utc = h, local = h.AddHours(-5).ToString("HH:mm") }));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CrearParaPaciente(Guid pacienteId, Guid servicioId, long fechaInicioEpochMs, string? notas)
+    {
+        var pacienteValido = await db.Users.AnyAsync(u => u.Id == pacienteId && u.TenantId == TenantId);
+        if (!pacienteValido)
+        {
+            TempData["Error"] = "El paciente seleccionado no es válido.";
+            return RedirectToAction(nameof(Agendar));
+        }
+
+        // Se recibe como epoch milliseconds (no como string ISO) para evitar la conversión implícita
+        // a hora local que hace el model binder de DateTime, que rompería el guardado en Postgres (timestamptz).
+        var request = new CrearReservaRequest
+        {
+            ServicioId = servicioId,
+            FechaInicioUtc = DateTimeOffset.FromUnixTimeMilliseconds(fechaInicioEpochMs).UtcDateTime,
+            Notas = notas
+        };
+
+        var resultado = await reservaService.CrearReservaAsync(TenantId, pacienteId, request);
+        if (!resultado.EsExitoso)
+        {
+            TempData["Error"] = string.Join(" ", resultado.Errores);
+            return RedirectToAction(nameof(Agendar));
+        }
+
+        TempData["Mensaje"] = "Cita agendada correctamente.";
+        return RedirectToAction(nameof(Detalle), new { id = resultado.Valor });
+    }
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    public IActionResult Calendario() => View();
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    public async Task<IActionResult> EventosJson(DateTimeOffset desde, DateTimeOffset hasta, Guid? operadorId = null)
+    {
+        // DateTimeOffset (no DateTime) porque FullCalendar manda ISO 8601 con offset explícito;
+        // ligarlo a DateTime dejaría el Kind en Local/Unspecified y Postgres rechaza timestamptz sin Kind=Utc.
+        var eventos = await reservaService.ObtenerEventosCalendarioAsync(TenantId, desde.UtcDateTime, hasta.UtcDateTime, operadorId);
+        return Json(eventos);
+    }
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> Detalle(Guid id)
+    {
+        var detalle = await reservaService.ObtenerDetalleAsync(TenantId, id);
+        if (detalle is null) return NotFound();
+
+        var esStaff = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Operador);
+        var esPropia = await db.Reservas.AnyAsync(r => r.Id == id && r.ClienteId == UsuarioId);
+        if (!esStaff && !esPropia)
+            return Forbid();
+
+        if (esStaff)
+            ViewBag.Operadores = await ObtenerOperadoresAsync();
+
+        return View(detalle);
+    }
+
+    /// <summary>Operadores (staff médico) del tenant actual, para el selector de asignación en el detalle de la cita.</summary>
+    private async Task<List<(Guid Id, string Nombre)>> ObtenerOperadoresAsync()
+    {
+        var operadorRoleId = await db.Roles.Where(r => r.Name == AppRoles.Operador).Select(r => r.Id).SingleOrDefaultAsync();
+        if (operadorRoleId == Guid.Empty) return [];
+
+        return await db.Users
+            .Where(u => u.TenantId == TenantId && db.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == operadorRoleId))
+            .OrderBy(u => u.NombreCompleto)
+            .Select(u => new ValueTuple<Guid, string>(u.Id, u.NombreCompleto))
+            .ToListAsync();
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AsignarOperador(Guid id, Guid? operadorId)
+    {
+        var reserva = await db.Reservas.SingleOrDefaultAsync(r => r.Id == id && r.TenantId == TenantId);
+        if (reserva is null) return NotFound();
+
+        if (operadorId is { } nuevoOperadorId)
+        {
+            var esOperadorValido = await ObtenerOperadoresAsync();
+            if (esOperadorValido.All(o => o.Id != nuevoOperadorId))
+            {
+                TempData["Error"] = "El operador seleccionado no pertenece a este negocio.";
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+
+            var hayCruce = await reservaService.HayCruceHorarioAsync(TenantId, new DisponibilidadRequest
+            {
+                ServicioId = reserva.ServicioId,
+                OperadorId = nuevoOperadorId,
+                FechaInicioUtc = reserva.FechaInicioUtc,
+                FechaFinUtc = reserva.FechaFinUtc,
+                ExcluirReservaId = reserva.Id
+            });
+
+            if (hayCruce)
+            {
+                TempData["Error"] = "Ese operador ya tiene otra reserva en ese horario.";
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+        }
+
+        reserva.OperadorId = operadorId;
+        await db.SaveChangesAsync();
+
+        TempData["Mensaje"] = operadorId is null ? "Se quitó el operador asignado." : "Operador asignado correctamente.";
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancelar(Guid id, string? motivo)
+    {
+        var resultado = await reservaService.CancelarReservaAsync(TenantId, id, UsuarioId, motivo ?? "Cancelada por el usuario.");
+        TempData[resultado.EsExitoso ? "Mensaje" : "Error"] = resultado.EsExitoso
+            ? "La reserva fue cancelada."
+            : string.Join(" ", resultado.Errores);
+
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Confirmar(Guid id)
+    {
+        var resultado = await reservaService.ConfirmarReservaAsync(TenantId, id);
+        TempData[resultado.EsExitoso ? "Mensaje" : "Error"] = resultado.EsExitoso
+            ? "La reserva fue confirmada."
+            : string.Join(" ", resultado.Errores);
+
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+}

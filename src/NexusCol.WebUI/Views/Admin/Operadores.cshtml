@@ -1,0 +1,61 @@
+@using NexusCol.Infrastructure.Identity
+@model List<ApplicationUser>
+@{
+    ViewData["Title"] = "Operadores";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Operadores</h1>
+    <a class="btn btn-primary btn-sm" asp-controller="Admin" asp-action="CrearOperador">+ Nuevo operador</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <p class="text-nexus-muted mb-3">Todavía no registraste ningún operador (staff).</p>
+            <a class="btn btn-primary" asp-controller="Admin" asp-action="CrearOperador">Crear el primero</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var operador in Model)
+            {
+                <tr>
+                    <td>@operador.NombreCompleto</td>
+                    <td>@operador.Email</td>
+                    <td>
+                        @if (operador.Activo)
+                        {
+                            <span class="badge badge-estado-confirmada">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-estado-cancelada">Inactivo</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <form asp-controller="Admin" asp-action="ToggleOperadorActivo" asp-route-id="@operador.Id" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                @(operador.Activo ? "Desactivar" : "Activar")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -30,6 +30,19 @@ body {
   color: var(--nexus-ink);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* Footer "pegajoso": si el contenido es corto (dashboards vacíos, formularios chicos), el footer
+     igual queda anclado al fondo del viewport en vez de flotar a mitad de página. */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body > main {
+  flex: 1 0 auto;
+}
+
+body > footer {
+  flex-shrink: 0;
 }
 
 h1, h2, h3, h4, h5, h6 {

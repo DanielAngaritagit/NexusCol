@@ -1,0 +1,5 @@
+# Los scripts de shell necesitan salto de línea LF sí o sí (un CRLF rompe el shebang en Linux/macOS).
+*.sh text eol=lf
+
+# Los scripts de PowerShell se guardan con BOM UTF-8 a propósito (Windows PowerShell 5.1 lo necesita
+# para interpretar bien acentos y rayas largas) — no se declaran acá para no interferir con eso.

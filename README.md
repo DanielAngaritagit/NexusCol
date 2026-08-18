@@ -27,9 +27,17 @@ sistema de salud colombiano.
 
 ## Instalación con un solo comando
 
-Requiere tener [Docker](https://www.docker.com/products/docker-desktop/) instalado (si no lo está, el script
-de Windows lo instala solo). El instalador verifica Docker, genera `.env` con una contraseña aleatoria si no
-existe, construye la imagen, levanta la app + PostgreSQL, espera a que responda, y abre el navegador.
+No hace falta instalar .NET ni PostgreSQL a mano — el proyecto corre 100% dentro de contenedores, así que lo
+único que hace falta en el equipo es Docker, y el instalador lo verifica (e instala lo que falte) solo:
+
+- **Windows**: winget → WSL2 (prerrequisito real de Docker Desktop, se instala primero si falta) → Docker
+  Desktop → motor de Docker corriendo → plugin `docker compose`.
+- **Linux**: Docker Engine (vía el script oficial `get.docker.com`) → servicio corriendo → plugin `docker compose`.
+- **macOS**: Docker Desktop (vía Homebrew si está disponible).
+
+Con todo eso verificado: genera `.env` con una contraseña aleatoria si no existe, construye la imagen, levanta
+la app + PostgreSQL, espera a que responda (con un reintento automático si Postgres tarda en recuperarse de
+un apagado abrupto), y abre el navegador.
 
 **Windows (PowerShell):**
 ```powershell
@@ -40,6 +48,10 @@ existe, construye la imagen, levanta la app + PostgreSQL, espera a que responda,
 ```bash
 ./install.sh
 ```
+
+Si el equipo necesita un reinicio de Windows a mitad de camino (típico al instalar WSL2 por primera vez), el
+script lo detecta, avisa claramente, y nunca reinicia por su cuenta — reiniciás vos y volvés a correrlo; retoma
+solo desde donde quedó.
 
 Verificado de punta a punta en una máquina limpia (build, migraciones, seed, login) — ver el historial de
 commits para el detalle de qué se probó.

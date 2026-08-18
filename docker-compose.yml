@@ -16,7 +16,11 @@ services:
       test: ["CMD-SHELL", "pg_isready -U nexuscol_app -d nexuscol_db"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      # 10 reintentos (50s) se quedaban cortos cuando el volumen necesita recuperación tras un
+      # apagado abrupto (ej: "docker compose up" cancelado a mitad, o la PC se durmió) — Postgres
+      # arranca, hace auto-recovery, y recién ahí responde pg_isready; puede tardar más de 50s.
+      retries: 24
+      start_period: 10s
 
   webui:
     build:

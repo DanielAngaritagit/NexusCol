@@ -7,6 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="alternate icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -18,7 +20,20 @@
         <nav class="navbar navbar-expand-lg navbar-dark navbar-nexus sticky-top">
             <div class="container">
                 <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    <span class="brand-icon"><i class="bi bi-calendar2-heart"></i></span>
+                    <span class="brand-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 120 120" fill="none">
+                            <line x1="60" y1="26" x2="31" y2="80" stroke="#ffffff" stroke-width="4" opacity="0.35" />
+                            <line x1="60" y1="26" x2="89" y2="80" stroke="#ffffff" stroke-width="4" opacity="0.35" />
+                            <line x1="31" y1="80" x2="89" y2="80" stroke="#ffffff" stroke-width="4" opacity="0.35" />
+                            <polyline points="60,60 60,50 51,44 69,36 60,26" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                            <line x1="60" y1="60" x2="31" y2="80" stroke="#ffffff" stroke-width="10" stroke-linecap="round" />
+                            <line x1="60" y1="60" x2="89" y2="80" stroke="#ffffff" stroke-width="10" stroke-linecap="round" />
+                            <circle cx="60" cy="60" r="15" fill="#ffffff" />
+                            <circle cx="60" cy="26" r="12" fill="#ffffff" />
+                            <circle cx="31" cy="80" r="12" fill="#ffffff" />
+                            <circle cx="89" cy="80" r="12" fill="#ffffff" />
+                        </svg>
+                    </span>
                     Nexus<span class="brand-dot">Col</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"

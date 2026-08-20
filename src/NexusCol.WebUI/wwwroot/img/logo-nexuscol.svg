@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64">
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#2563eb"/>
+  <polyline points="10,34 20,34 24,19 30,47 34,34 52,34" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="10" cy="34" r="3.4" fill="#ffffff"/>
+  <circle cx="24" cy="19" r="3.4" fill="#ffffff"/>
+  <circle cx="30" cy="47" r="3.4" fill="#ffffff"/>
+  <circle cx="52" cy="34" r="3.4" fill="#ffffff"/>
+  <text x="78" y="42" font-family="Inter, 'Segoe UI', -apple-system, sans-serif" font-weight="800" font-size="30" letter-spacing="-0.9" fill="#111827">Nexus<tspan fill="#10b981">Col</tspan></text>
+</svg>

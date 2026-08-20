@@ -1,0 +1,88 @@
+@model List<HistorialClinicoItemDto>
+@{
+    ViewData["Title"] = "Historia clínica";
+    var esPropio = (bool)ViewBag.EsPropio;
+    var cultura = new System.Globalization.CultureInfo("es-CO");
+}
+
+<h1 class="h4 mb-1"><i class="bi bi-journal-medical me-2 text-primary"></i>@(esPropio ? "Mi historia clínica" : "Historia clínica")</h1>
+<p class="text-nexus-muted small mb-4">Consultas con nota clínica registrada, más reciente primero.</p>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body empty-state py-5">
+            <div class="empty-icon mx-auto"><i class="bi bi-journal-x"></i></div>
+            <p class="text-nexus-muted small mb-0 mt-2">Todavía no hay consultas registradas.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <h2 class="h6 mb-0">@item.ServicioNombre</h2>
+                            <span class="text-nexus-muted small">@item.FechaConsultaUtc.AHoraColombia().ToString("dddd dd 'de' MMMM 'de' yyyy, HH:mm", cultura)</span>
+                        </div>
+                        @if (item.Nota is not null && !esPropio)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="NotaClinica" asp-action="Editar" asp-route-reservaId="@item.ReservaId">
+                                <i class="bi bi-pencil me-1"></i>Editar
+                            </a>
+                        }
+                    </div>
+
+                    @if (item.Nota is null)
+                    {
+                        <p class="text-nexus-muted small mb-0">Sin nota clínica registrada para esta consulta.</p>
+                        @if (!esPropio)
+                        {
+                            <a class="btn btn-sm btn-outline-primary mt-2" asp-controller="NotaClinica" asp-action="Editar" asp-route-reservaId="@item.ReservaId">
+                                <i class="bi bi-plus-circle me-1"></i>Registrar nota
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <dl class="row mb-0 small">
+                            <dt class="col-sm-3">Motivo</dt>
+                            <dd class="col-sm-9">@item.Nota.MotivoConsulta</dd>
+
+                            @if (!string.IsNullOrWhiteSpace(item.Nota.DiagnosticoCie10) || !string.IsNullOrWhiteSpace(item.Nota.DiagnosticoDescripcion))
+                            {
+                                <dt class="col-sm-3">Diagnóstico</dt>
+                                <dd class="col-sm-9">
+                                    @if (!string.IsNullOrWhiteSpace(item.Nota.DiagnosticoCie10))
+                                    {
+                                        <span class="badge bg-light text-dark border me-1">@item.Nota.DiagnosticoCie10</span>
+                                    }
+                                    @item.Nota.DiagnosticoDescripcion
+                                </dd>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(item.Nota.Tratamiento))
+                            {
+                                <dt class="col-sm-3">Tratamiento</dt>
+                                <dd class="col-sm-9">@item.Nota.Tratamiento</dd>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(item.Nota.Observaciones))
+                            {
+                                <dt class="col-sm-3">Observaciones</dt>
+                                <dd class="col-sm-9">@item.Nota.Observaciones</dd>
+                            }
+                        </dl>
+                        <p class="text-nexus-muted small mb-0 mt-2">
+                            Registrado por @item.Nota.OperadorNombre — @(item.Nota.UpdatedAtUtc ?? item.Nota.CreatedAtUtc).AHoraColombia().ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

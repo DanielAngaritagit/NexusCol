@@ -1,0 +1,60 @@
+@model NotaClinicaDto
+@{
+    ViewData["Title"] = "Nota clínica";
+    var reserva = (ReservaDetalleDto)ViewBag.Reserva;
+    var esNueva = Model.Id == Guid.Empty;
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <h1 class="h4 mb-1"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Nota clínica</h1>
+        <p class="text-nexus-muted small mb-4">
+            @reserva.ServicioNombre — @reserva.ClienteNombre —
+            @reserva.FechaInicioUtc.AHoraColombia().ToString("dd/MM/yyyy HH:mm")
+        </p>
+
+        <div class="card">
+            <div class="card-body">
+                <form asp-controller="NotaClinica" asp-action="Editar" asp-route-reservaId="@reserva.Id" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Motivo de la consulta <span class="text-danger">*</span></label>
+                        <textarea name="MotivoConsulta" class="form-control" rows="2" required>@Model.MotivoConsulta</textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label">Diagnóstico (CIE-10)</label>
+                            <input type="text" name="DiagnosticoCie10" class="form-control" placeholder="ej: J00" value="@Model.DiagnosticoCie10" />
+                        </div>
+                        <div class="col-sm-8">
+                            <label class="form-label">Descripción del diagnóstico</label>
+                            <input type="text" name="DiagnosticoDescripcion" class="form-control" placeholder="ej: Rinofaringitis aguda (resfriado común)" value="@Model.DiagnosticoDescripcion" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tratamiento / indicaciones</label>
+                        <textarea name="Tratamiento" class="form-control" rows="3">@Model.Tratamiento</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones</label>
+                        <textarea name="Observaciones" class="form-control" rows="2">@Model.Observaciones</textarea>
+                    </div>
+
+                    @if (!esNueva)
+                    {
+                        <p class="text-nexus-muted small">
+                            Última edición: @Model.OperadorNombre, @(Model.UpdatedAtUtc ?? Model.CreatedAtUtc).AHoraColombia().ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                    }
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Guardar</button>
+                        <a asp-controller="Reservas" asp-action="Detalle" asp-route-id="@reserva.Id" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -17,6 +17,12 @@ public class Pago : BaseTenantEntity
     public decimal PropinaMonto { get; set; }
     public decimal Total { get; set; }
 
+    /// <summary>Aseguradora del paciente al momento del pago (snapshot: si luego cambia de EPS, esta transacción no se ve afectada). Null = particular.</summary>
+    public Guid? AseguradoraId { get; set; }
+    public string? AseguradoraNombre { get; set; }
+    public decimal PorcentajeCubierto { get; set; }
+    public decimal MontoCubierto { get; set; }
+
     public EstadoPago Estado { get; set; } = EstadoPago.Pendiente;
 
     /// <summary>Referencia/ID de transacción que devolvería la pasarela real, usada para conciliar el webhook.</summary>

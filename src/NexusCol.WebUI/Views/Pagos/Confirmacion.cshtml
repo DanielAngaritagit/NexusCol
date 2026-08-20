@@ -29,7 +29,11 @@
 
                 <div class="text-start small bg-light rounded p-3 my-3">
                     <div class="d-flex justify-content-between"><span>Referencia</span><code>@Model.ReferenciaTransaccion</code></div>
-                    <div class="d-flex justify-content-between"><span>Total</span><span>@Model.Total.ToString("C0", cultura)</span></div>
+                    @if (Model.AseguradoraNombre is not null)
+                    {
+                        <div class="d-flex justify-content-between"><span>Cubierto por @Model.AseguradoraNombre</span><span>@Model.MontoCubierto.ToString("C0", cultura)</span></div>
+                    }
+                    <div class="d-flex justify-content-between"><span>Total (a tu cargo)</span><span>@Model.Total.ToString("C0", cultura)</span></div>
                     <div class="d-flex justify-content-between"><span>Estado</span><span>@Model.Estado</span></div>
                 </div>
 

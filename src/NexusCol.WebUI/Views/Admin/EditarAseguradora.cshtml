@@ -1,0 +1,51 @@
+@model EditarAseguradoraRequest
+@{
+    ViewData["Title"] = "Editar aseguradora";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6">
+        <h1 class="h4 mb-3">Editar aseguradora</h1>
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-controller="Admin" asp-action="EditarAseguradora" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Nombre" class="form-label"></label>
+                        <input asp-for="Nombre" class="form-control" />
+                        <span asp-validation-for="Nombre" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Nit" class="form-label"></label>
+                        <input asp-for="Nit" class="form-control" />
+                        <span asp-validation-for="Nit" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PorcentajeCobertura" class="form-label"></label>
+                        <input asp-for="PorcentajeCobertura" type="number" min="0" max="100" step="5" class="form-control" />
+                        <span class="text-nexus-muted small">El paciente afiliado paga el resto (copago) en el checkout.</span>
+                        <span asp-validation-for="PorcentajeCobertura" class="text-danger small d-block"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="Activa" class="form-check-input" />
+                        <label asp-for="Activa" class="form-check-label">Aseguradora activa (disponible para asignar a pacientes)</label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">Guardar cambios</button>
+                        <a class="btn btn-outline-secondary" asp-controller="Admin" asp-action="Aseguradoras">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

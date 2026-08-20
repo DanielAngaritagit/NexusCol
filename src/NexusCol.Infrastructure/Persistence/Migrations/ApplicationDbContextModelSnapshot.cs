@@ -152,6 +152,46 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                     b.ToTable("UsuariosTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexusCol.Domain.Entities.Aseguradora", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("PorcentajeCobertura")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Nit")
+                        .IsUnique();
+
+                    b.ToTable("Aseguradoras", (string)null);
+                });
+
             modelBuilder.Entity("NexusCol.Domain.Entities.ConsentimientoAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -303,6 +343,13 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AseguradoraId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AseguradoraNombre")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -323,6 +370,10 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<decimal>("MontoCubierto")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<string>("Pasarela")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -330,6 +381,10 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("PayloadWebhook")
                         .HasColumnType("text");
+
+                    b.Property<decimal>("PorcentajeCubierto")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
 
                     b.Property<decimal>("PropinaMonto")
                         .HasPrecision(12, 2)
@@ -566,6 +621,9 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("AseguradoraId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -602,6 +660,9 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("NumeroAfiliacion")
+                        .HasColumnType("text");
+
                     b.Property<string>("NumeroDocumento")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -615,6 +676,9 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("RegimenAfiliacion")
+                        .HasColumnType("integer");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
@@ -700,6 +764,17 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexusCol.Domain.Entities.Aseguradora", b =>
+                {
+                    b.HasOne("NexusCol.Domain.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("NexusCol.Domain.Entities.ListaEspera", b =>

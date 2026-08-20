@@ -11,13 +11,27 @@
         <h1 class="h4 mb-1">Confirmar y pagar</h1>
         <p class="text-nexus-muted mb-4">@reserva.Servicio.Nombre — @reserva.FechaInicioUtc.AHoraColombia().ToString("dd/MM/yyyy HH:mm")</p>
 
+        @if (Model.AseguradoraNombre is not null)
+        {
+            <div class="alert alert-light border small mb-3">
+                <i class="bi bi-shield-check text-accent me-1"></i>
+                Afiliado a <strong>@Model.AseguradoraNombre</strong> — cubre el @Model.PorcentajeCobertura% del servicio.
+            </div>
+        }
+
         <div class="card mb-4">
             <div class="card-body">
-                <div class="d-flex justify-content-between"><span>Subtotal</span><span>@Model.Subtotal.ToString("C0", cultura)</span></div>
+                @if (Model.AseguradoraNombre is not null)
+                {
+                    <div class="d-flex justify-content-between"><span>Precio del servicio</span><span>@Model.PrecioServicio.ToString("C0", cultura)</span></div>
+                    <div class="d-flex justify-content-between text-accent"><span>Cubierto por @Model.AseguradoraNombre</span><span>−@Model.MontoCubierto.ToString("C0", cultura)</span></div>
+                    <hr />
+                }
+                <div class="d-flex justify-content-between"><span>Subtotal (a tu cargo)</span><span>@Model.Subtotal.ToString("C0", cultura)</span></div>
                 <div class="d-flex justify-content-between"><span>IVA</span><span>@Model.IvaMonto.ToString("C0", cultura)</span></div>
                 <div class="d-flex justify-content-between"><span>Propina</span><span id="propinaTexto">@Model.PropinaMonto.ToString("C0", cultura)</span></div>
                 <hr />
-                <div class="d-flex justify-content-between fw-bold fs-5"><span>Total</span><span id="totalTexto">@Model.Total.ToString("C0", cultura)</span></div>
+                <div class="d-flex justify-content-between fw-bold fs-5"><span>Total a pagar</span><span id="totalTexto">@Model.Total.ToString("C0", cultura)</span></div>
             </div>
         </div>
 

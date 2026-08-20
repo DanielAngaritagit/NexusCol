@@ -1,3 +1,4 @@
+@using NexusCol.Infrastructure.Identity
 @model ReservaDetalleDto
 @{
     ViewData["Title"] = "Detalle de la reserva";
@@ -25,6 +26,40 @@
 
                     <dt class="col-sm-4">Cliente</dt>
                     <dd class="col-sm-8">@Model.ClienteNombre</dd>
+
+                    @if (esStaff)
+                    {
+                        var paciente = (ApplicationUser)ViewBag.Paciente;
+                        var aseguradorasActivas = (List<Aseguradora>)ViewBag.Aseguradoras;
+                        <dt class="col-sm-4">Afiliación EPS</dt>
+                        <dd class="col-sm-8">
+                            <form asp-controller="Reservas" asp-action="ActualizarAfiliacion" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-center">
+                                <div class="col-auto">
+                                    <select name="AseguradoraId" class="form-select form-select-sm" style="max-width: 200px;">
+                                        <option value="">Particular (sin EPS)</option>
+                                        @foreach (var aseg in aseguradorasActivas)
+                                        {
+                                            <option value="@aseg.Id" selected="@(aseg.Id == paciente.AseguradoraId)">@aseg.Nombre</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <input type="text" name="NumeroAfiliacion" class="form-control form-control-sm" style="max-width: 160px;"
+                                           placeholder="N° afiliación" value="@paciente.NumeroAfiliacion" />
+                                </div>
+                                <div class="col-auto">
+                                    <select name="RegimenAfiliacion" class="form-select form-select-sm" style="max-width: 150px;">
+                                        <option value="">Régimen</option>
+                                        <option value="Contributivo" selected="@(paciente.RegimenAfiliacion == RegimenSalud.Contributivo)">Contributivo</option>
+                                        <option value="Subsidiado" selected="@(paciente.RegimenAfiliacion == RegimenSalud.Subsidiado)">Subsidiado</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                                </div>
+                            </form>
+                        </dd>
+                    }
 
                     @if (esStaff)
                     {

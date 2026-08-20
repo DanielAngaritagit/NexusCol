@@ -235,6 +235,104 @@ public class AdminController(
     }
 
     [HttpGet]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Aseguradoras()
+    {
+        var aseguradoras = await db.Aseguradoras.Where(a => a.TenantId == TenantId).OrderBy(a => a.Nombre).ToListAsync();
+        return View(aseguradoras);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin)]
+    public IActionResult CrearAseguradora() => View(new CrearAseguradoraRequest());
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CrearAseguradora(CrearAseguradoraRequest request)
+    {
+        if (!ModelState.IsValid) return View(request);
+
+        var nitDuplicado = await db.Aseguradoras.AnyAsync(a => a.TenantId == TenantId && a.Nit == request.Nit);
+        if (nitDuplicado)
+        {
+            ModelState.AddModelError(nameof(request.Nit), "Ya existe una aseguradora con ese NIT.");
+            return View(request);
+        }
+
+        db.Aseguradoras.Add(new Aseguradora
+        {
+            TenantId = TenantId,
+            Nombre = request.Nombre,
+            Nit = request.Nit,
+            PorcentajeCobertura = request.PorcentajeCobertura,
+            Activa = true
+        });
+        await db.SaveChangesAsync();
+
+        TempData["Mensaje"] = "Aseguradora agregada correctamente.";
+        return RedirectToAction(nameof(Aseguradoras));
+    }
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> EditarAseguradora(Guid id)
+    {
+        var aseguradora = await db.Aseguradoras.SingleOrDefaultAsync(a => a.Id == id && a.TenantId == TenantId);
+        if (aseguradora is null) return NotFound();
+
+        return View(new EditarAseguradoraRequest
+        {
+            Id = aseguradora.Id,
+            Nombre = aseguradora.Nombre,
+            Nit = aseguradora.Nit,
+            PorcentajeCobertura = aseguradora.PorcentajeCobertura,
+            Activa = aseguradora.Activa
+        });
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditarAseguradora(EditarAseguradoraRequest request)
+    {
+        if (!ModelState.IsValid) return View(request);
+
+        var aseguradora = await db.Aseguradoras.SingleOrDefaultAsync(a => a.Id == request.Id && a.TenantId == TenantId);
+        if (aseguradora is null) return NotFound();
+
+        var nitDuplicado = await db.Aseguradoras.AnyAsync(a => a.TenantId == TenantId && a.Nit == request.Nit && a.Id != request.Id);
+        if (nitDuplicado)
+        {
+            ModelState.AddModelError(nameof(request.Nit), "Ya existe otra aseguradora con ese NIT.");
+            return View(request);
+        }
+
+        aseguradora.Nombre = request.Nombre;
+        aseguradora.Nit = request.Nit;
+        aseguradora.PorcentajeCobertura = request.PorcentajeCobertura;
+        aseguradora.Activa = request.Activa;
+        await db.SaveChangesAsync();
+
+        TempData["Mensaje"] = "Aseguradora actualizada correctamente.";
+        return RedirectToAction(nameof(Aseguradoras));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleAseguradora(Guid id)
+    {
+        var aseguradora = await db.Aseguradoras.SingleOrDefaultAsync(a => a.Id == id && a.TenantId == TenantId);
+        if (aseguradora is null) return NotFound();
+
+        aseguradora.Activa = !aseguradora.Activa;
+        await db.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Aseguradoras));
+    }
+
+    [HttpGet]
     public IActionResult Reportes()
     {
         var filtro = new ReporteFiltroDto

@@ -61,6 +61,30 @@
                             <label class="form-label small">Teléfono (opcional)</label>
                             <input type="text" id="npTelefono" class="form-control form-control-sm" />
                         </div>
+                        <div class="mb-2">
+                            <label class="form-label small">EPS/aseguradora (opcional)</label>
+                            <select id="npAseguradoraId" class="form-select form-select-sm">
+                                <option value="">Particular (sin EPS)</option>
+                                @foreach (var aseg in (List<Aseguradora>)ViewBag.Aseguradoras)
+                                {
+                                    <option value="@aseg.Id">@aseg.Nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small">N° afiliación</label>
+                                <input type="text" id="npNumeroAfiliacion" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Régimen</label>
+                                <select id="npRegimen" class="form-select form-select-sm">
+                                    <option value="">—</option>
+                                    <option value="Contributivo">Contributivo</option>
+                                    <option value="Subsidiado">Subsidiado</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="form-check mb-2">
                             <input type="checkbox" id="npHabeasData" class="form-check-input" />
                             <label class="form-check-label small" for="npHabeasData">
@@ -186,6 +210,9 @@
             TipoDocumento: document.getElementById('npTipoDocumento').value,
             NumeroDocumento: document.getElementById('npNumeroDocumento').value,
             Telefono: document.getElementById('npTelefono').value,
+            AseguradoraId: document.getElementById('npAseguradoraId').value,
+            NumeroAfiliacion: document.getElementById('npNumeroAfiliacion').value,
+            RegimenAfiliacion: document.getElementById('npRegimen').value,
             AceptaHabeasData: document.getElementById('npHabeasData').checked,
             __RequestVerificationToken: token
         });

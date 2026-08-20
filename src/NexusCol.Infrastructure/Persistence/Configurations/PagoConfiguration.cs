@@ -16,6 +16,9 @@ public class PagoConfiguration : IEntityTypeConfiguration<Pago>
         builder.Property(p => p.IvaMonto).HasPrecision(12, 2);
         builder.Property(p => p.PropinaMonto).HasPrecision(12, 2);
         builder.Property(p => p.Total).HasPrecision(12, 2);
+        builder.Property(p => p.AseguradoraNombre).HasMaxLength(200);
+        builder.Property(p => p.PorcentajeCubierto).HasPrecision(5, 2);
+        builder.Property(p => p.MontoCubierto).HasPrecision(12, 2);
         builder.Property(p => p.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.Pasarela).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.PayloadWebhook).HasColumnType("text");

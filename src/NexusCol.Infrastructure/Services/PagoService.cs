@@ -44,19 +44,46 @@ public class PagoService(ApplicationDbContext db) : IPagoService
         if (!tenant.PermitePropina && propinaMonto > 0)
             return Result<CheckoutResumenDto>.Fallo("Este negocio no acepta propina opcional.");
 
-        var subtotal = reserva.Servicio.Precio;
+        var precioServicio = reserva.Servicio.Precio;
+
+        var (aseguradora, montoCubierto) = await CalcularCoberturaAsync(tenantId, reserva.ClienteId, precioServicio, ct);
+        var subtotalPaciente = precioServicio - montoCubierto;
+
         var ivaPorcentaje = reserva.Servicio.IvaPorcentaje ?? tenant.IvaPorcentajeDefecto;
-        var ivaMonto = Math.Round(subtotal * ivaPorcentaje / 100m, 2);
-        var total = subtotal + ivaMonto + propinaMonto;
+        // El IVA (cuando aplica) se calcula sobre lo que efectivamente paga el paciente, no sobre el precio
+        // de lista completo — lo que cubre la aseguradora no es un ingreso gravable para este checkout simulado.
+        var ivaMonto = Math.Round(subtotalPaciente * ivaPorcentaje / 100m, 2);
+        var total = subtotalPaciente + ivaMonto + propinaMonto;
 
         return Result<CheckoutResumenDto>.Exito(new CheckoutResumenDto
         {
             ReservaId = reservaId,
-            Subtotal = subtotal,
+            PrecioServicio = precioServicio,
+            AseguradoraId = aseguradora?.Id,
+            AseguradoraNombre = aseguradora?.Nombre,
+            PorcentajeCobertura = aseguradora?.PorcentajeCobertura ?? 0,
+            MontoCubierto = montoCubierto,
+            Subtotal = subtotalPaciente,
             IvaMonto = ivaMonto,
             PropinaMonto = propinaMonto,
             Total = total
         });
+    }
+
+    /// <summary>
+    /// Si el paciente tiene una aseguradora activa asignada, calcula cuánto "cubre" (simulado: no hay
+    /// autorización real ni integración con la EPS, solo el ajuste de precio en el checkout).
+    /// </summary>
+    private async Task<(Aseguradora? aseguradora, decimal montoCubierto)> CalcularCoberturaAsync(Guid tenantId, Guid clienteId, decimal precioServicio, CancellationToken ct)
+    {
+        var paciente = await db.Users.SingleOrDefaultAsync(u => u.Id == clienteId, ct);
+        if (paciente?.AseguradoraId is not { } aseguradoraId) return (null, 0);
+
+        var aseguradora = await db.Aseguradoras.SingleOrDefaultAsync(a => a.Id == aseguradoraId && a.TenantId == tenantId && a.Activa, ct);
+        if (aseguradora is null) return (null, 0);
+
+        var montoCubierto = Math.Round(precioServicio * aseguradora.PorcentajeCobertura / 100m, 2);
+        return (aseguradora, montoCubierto);
     }
 
     public async Task<Result<Guid>> IniciarCheckoutAsync(Guid tenantId, Guid clienteId, CheckoutRequest request, string direccionIp, string? userAgent, CancellationToken ct = default)
@@ -92,6 +119,10 @@ public class PagoService(ApplicationDbContext db) : IPagoService
             IvaMonto = resumen.Valor.IvaMonto,
             PropinaMonto = resumen.Valor.PropinaMonto,
             Total = resumen.Valor.Total,
+            AseguradoraId = resumen.Valor.AseguradoraId,
+            AseguradoraNombre = resumen.Valor.AseguradoraNombre,
+            PorcentajeCubierto = resumen.Valor.PorcentajeCobertura,
+            MontoCubierto = resumen.Valor.MontoCubierto,
             Estado = EstadoPago.Pendiente,
             ReferenciaTransaccion = $"{request.Pasarela.ToString().ToUpperInvariant()}-{Guid.NewGuid():N}"[..30]
         };

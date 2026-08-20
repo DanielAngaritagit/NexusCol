@@ -70,6 +70,7 @@ public class ReservasController(
     public async Task<IActionResult> Agendar()
     {
         var servicios = await db.Servicios.Where(s => s.TenantId == TenantId && s.Activo).OrderBy(s => s.Nombre).ToListAsync();
+        ViewBag.Aseguradoras = await db.Aseguradoras.Where(a => a.TenantId == TenantId && a.Activa).OrderBy(a => a.Nombre).ToListAsync();
         return View(servicios);
     }
 
@@ -110,6 +111,13 @@ public class ReservasController(
         if (!request.AceptaHabeasData)
             return BadRequest(new { error = "El paciente debe autorizar el tratamiento de sus datos personales." });
 
+        if (request.AseguradoraId is { } aseguradoraId)
+        {
+            var aseguradoraValida = await db.Aseguradoras.AnyAsync(a => a.Id == aseguradoraId && a.TenantId == TenantId && a.Activa);
+            if (!aseguradoraValida)
+                return BadRequest(new { error = "La aseguradora seleccionada no es válida." });
+        }
+
         var paciente = new ApplicationUser
         {
             UserName = request.Email,
@@ -120,6 +128,9 @@ public class ReservasController(
             NumeroDocumento = request.NumeroDocumento,
             PhoneNumber = request.Telefono,
             TenantId = TenantId,
+            AseguradoraId = request.AseguradoraId,
+            NumeroAfiliacion = request.NumeroAfiliacion,
+            RegimenAfiliacion = request.RegimenAfiliacion,
             AceptoHabeasData = true,
             FechaAceptacionHabeasData = DateTime.UtcNow
         };
@@ -215,7 +226,11 @@ public class ReservasController(
             return Forbid();
 
         if (esStaff)
+        {
             ViewBag.Operadores = await ObtenerOperadoresAsync();
+            ViewBag.Paciente = await db.Users.SingleAsync(u => u.Id == detalle.ClienteId);
+            ViewBag.Aseguradoras = await db.Aseguradoras.Where(a => a.TenantId == TenantId && a.Activa).OrderBy(a => a.Nombre).ToListAsync();
+        }
 
         if (detalle.Estado is EstadoReserva.Confirmada or EstadoReserva.Completada)
             ViewBag.NotaClinica = await notaClinicaService.ObtenerPorReservaAsync(TenantId, id);
@@ -234,6 +249,35 @@ public class ReservasController(
             .OrderBy(u => u.NombreCompleto)
             .Select(u => new ValueTuple<Guid, string>(u.Id, u.NombreCompleto))
             .ToListAsync();
+    }
+
+    /// <summary>Actualiza la afiliación (EPS/aseguradora) del paciente dueño de esta reserva — el personal la captura al registrarlo, pero puede corregirla después.</summary>
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ActualizarAfiliacion(Guid id, ActualizarAfiliacionRequest request)
+    {
+        var reserva = await db.Reservas.SingleOrDefaultAsync(r => r.Id == id && r.TenantId == TenantId);
+        if (reserva is null) return NotFound();
+
+        if (request.AseguradoraId is { } aseguradoraId)
+        {
+            var aseguradoraValida = await db.Aseguradoras.AnyAsync(a => a.Id == aseguradoraId && a.TenantId == TenantId && a.Activa);
+            if (!aseguradoraValida)
+            {
+                TempData["Error"] = "La aseguradora seleccionada no es válida.";
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+        }
+
+        var paciente = await db.Users.SingleAsync(u => u.Id == reserva.ClienteId);
+        paciente.AseguradoraId = request.AseguradoraId;
+        paciente.NumeroAfiliacion = request.NumeroAfiliacion;
+        paciente.RegimenAfiliacion = request.RegimenAfiliacion;
+        await db.SaveChangesAsync();
+
+        TempData["Mensaje"] = "Afiliación actualizada.";
+        return RedirectToAction(nameof(Detalle), new { id });
     }
 
     [HttpPost]

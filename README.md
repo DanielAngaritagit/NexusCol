@@ -27,6 +27,8 @@ sistema de salud colombiano.
   fila (FIFO) — el personal sigue siendo quien llama y agenda, ver sección de Lista de espera.
 - Historia clínica básica: nota de evolución por consulta (motivo, diagnóstico CIE-10, tratamiento,
   observaciones) e historial completo por paciente — ver sección de Historia clínica.
+- Afiliación a EPS/aseguradora: el paciente afiliado paga solo el copago en el checkout (el resto lo
+  "cubre" la aseguradora, de forma simulada) — ver sección de Aseguradoras y EPS.
 - Horario comercial y días laborales configurables por institución.
 - Checkout simulado estilo Epayco/Wompi (Pendiente → Aprobado/Rechazado) con webhook firmado (HMAC).
 - Consentimiento y auditoría de Habeas Data (Ley 1581 de 2012) en cada registro/pago.
@@ -143,6 +145,23 @@ reserva (no un campo libre reutilizable): al guardarla de nuevo se actualiza la 
   intentando ver uno ajeno recibe `Forbid`, redirige a *Acceso denegado*).
 - El campo `Reserva.Notas` original queda para observaciones administrativas del agendamiento (ej: "pidió
   turno por teléfono"), separado de la nota clínica real.
+
+## Aseguradoras y EPS
+
+**Importante:** esto es un ajuste de precio simulado en el checkout, no una integración real con ninguna
+EPS — no hay autorización, glosa, factura electrónica DIAN por EPS, ni validación de derechos ante la
+entidad. Sirve para modelar el copago, no para facturar contra una aseguradora real en producción.
+
+- **Admin → Aseguradoras**: cada negocio administra su propia lista de EPS/aseguradoras aceptadas, con un
+  `% de cobertura` (lo que la aseguradora "cubre" del precio del servicio; el resto es el copago).
+- Al **registrar un paciente** (`Reservas/Agendar` → "Registrar paciente nuevo") se le puede asignar una
+  aseguradora, número de afiliación y régimen (Contributivo/Subsidiado). Para un paciente ya registrado,
+  el personal puede editar esto desde el detalle de cualquiera de sus citas ("Afiliación EPS").
+- **Checkout**: si el paciente tiene una aseguradora activa asignada, `PagoService.CalcularResumenAsync`
+  descuenta el `% de cobertura` del precio del servicio — el paciente paga solo el copago. El IVA (cuando
+  aplica) se calcula sobre el copago, no sobre el precio de lista completo. Si la aseguradora se desactiva
+  después, el paciente pasa a pagar el 100% en su próximo checkout (particular), sin tocar los pagos ya
+  hechos — `Pago` guarda un snapshot de la aseguradora y el monto cubierto al momento de la transacción.
 
 ## Pruebas
 

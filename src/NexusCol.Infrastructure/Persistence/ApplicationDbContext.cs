@@ -18,6 +18,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ConsentimientoAuditoria> ConsentimientosAuditoria => Set<ConsentimientoAuditoria>();
     public DbSet<ListaEspera> ListasEspera => Set<ListaEspera>();
     public DbSet<NotaClinica> NotasClinicas => Set<NotaClinica>();
+    public DbSet<Aseguradora> Aseguradoras => Set<Aseguradora>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,6 +36,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<ConsentimientoAuditoria>().HasQueryFilter(c => c.TenantId == tenantProvider.TenantIdActual);
         builder.Entity<ListaEspera>().HasQueryFilter(l => l.TenantId == tenantProvider.TenantIdActual);
         builder.Entity<NotaClinica>().HasQueryFilter(n => n.TenantId == tenantProvider.TenantIdActual);
+        builder.Entity<Aseguradora>().HasQueryFilter(a => a.TenantId == tenantProvider.TenantIdActual);
 
         // Identity: nombres de tabla en español para consistencia con el resto del modelo.
         builder.Entity<ApplicationUser>().ToTable("Usuarios");

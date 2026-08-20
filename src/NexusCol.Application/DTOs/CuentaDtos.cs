@@ -12,6 +12,19 @@ public class RegistroClienteRequest
     public string? Telefono { get; set; }
     public bool AceptaHabeasData { get; set; }
     public Guid TenantId { get; set; }
+
+    /// <summary>Afiliación a EPS/aseguradora (opcional). Sin esto, el paciente queda como particular (paga el 100% en el checkout).</summary>
+    public Guid? AseguradoraId { get; set; }
+    public string? NumeroAfiliacion { get; set; }
+    public RegimenSalud? RegimenAfiliacion { get; set; }
+}
+
+/// <summary>Para actualizar la afiliación de un paciente ya registrado (el personal la captura al registrarlo, pero puede cambiar después).</summary>
+public class ActualizarAfiliacionRequest
+{
+    public Guid? AseguradoraId { get; set; }
+    public string? NumeroAfiliacion { get; set; }
+    public RegimenSalud? RegimenAfiliacion { get; set; }
 }
 
 public class LoginRequest

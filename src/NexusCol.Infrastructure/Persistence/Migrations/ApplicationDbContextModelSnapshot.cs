@@ -197,6 +197,106 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                     b.ToTable("ConsentimientosAuditoria", (string)null);
                 });
 
+            modelBuilder.Entity("NexusCol.Domain.Entities.ListaEspera", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("FechaDeseada")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("NotificadaUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ServicioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServicioId");
+
+                    b.HasIndex("TenantId", "ServicioId", "Estado", "CreatedAtUtc");
+
+                    b.ToTable("ListasEspera", (string)null);
+                });
+
+            modelBuilder.Entity("NexusCol.Domain.Entities.NotaClinica", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DiagnosticoCie10")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("DiagnosticoDescripcion")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("MotivoConsulta")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("OperadorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PacienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReservaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tratamiento")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReservaId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "PacienteId", "CreatedAtUtc");
+
+                    b.ToTable("NotasClinicas", (string)null);
+                });
+
             modelBuilder.Entity("NexusCol.Domain.Entities.Pago", b =>
                 {
                     b.Property<Guid>("Id")
@@ -304,6 +404,9 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OperadorId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("RecordatorioEnviadoUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ServicioId")
                         .HasColumnType("uuid");
 
@@ -318,6 +421,8 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                     b.HasIndex("ServicioId");
 
                     b.HasIndex("TenantId", "ClienteId");
+
+                    b.HasIndex("RecordatorioEnviadoUtc", "Estado", "FechaInicioUtc");
 
                     b.HasIndex("TenantId", "OperadorId", "FechaInicioUtc", "FechaFinUtc");
 
@@ -595,6 +700,44 @@ namespace NexusCol.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexusCol.Domain.Entities.ListaEspera", b =>
+                {
+                    b.HasOne("NexusCol.Domain.Entities.ServicioReservable", "Servicio")
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexusCol.Domain.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Servicio");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("NexusCol.Domain.Entities.NotaClinica", b =>
+                {
+                    b.HasOne("NexusCol.Domain.Entities.Reserva", "Reserva")
+                        .WithOne()
+                        .HasForeignKey("NexusCol.Domain.Entities.NotaClinica", "ReservaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexusCol.Domain.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Reserva");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("NexusCol.Domain.Entities.Pago", b =>

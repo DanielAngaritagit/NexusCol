@@ -10,7 +10,9 @@ sistema de salud colombiano.
 - **PostgreSQL** + Entity Framework Core (Code-First, filtro global multi-tenant).
 - **ASP.NET Core Identity** — roles SuperAdmin / Admin / Operador (médico) / Cliente (paciente), validación de
   cédula/NIT con dígito de verificación real (algoritmo DIAN).
-- **MailKit** — notificación por correo al agendar una cita.
+- **MailKit** — notificación por correo al agendar/reprogramar una cita.
+- **Hangfire** (con storage en el mismo Postgres) — job periódico de recordatorio de cita.
+- **Twilio** — recordatorio de cita por SMS y WhatsApp (opcional, ver sección de Recordatorios).
 - **QuestPDF** + **ClosedXML** — reportes exportables a PDF/Excel.
 - **FullCalendar.js** + **Chart.js** — calendario y dashboard.
 - **xUnit** + **Testcontainers** — pruebas unitarias y de integración contra Postgres real.
@@ -19,6 +21,12 @@ sistema de salud colombiano.
 
 - Agendamiento por personal: búsqueda de pacientes existentes o registro en el acto, con bloqueo automático
   de solapamiento de horarios por médico/servicio.
+- Reprogramación de cita (staff), reutilizando la misma validación de solapamiento del agendamiento.
+- Recordatorio automático de cita por correo, SMS y WhatsApp (Twilio), un número configurable de horas antes.
+- Lista de espera por servicio: al cancelar una cita, se avisa por correo/SMS/WhatsApp a los primeros en la
+  fila (FIFO) — el personal sigue siendo quien llama y agenda, ver sección de Lista de espera.
+- Historia clínica básica: nota de evolución por consulta (motivo, diagnóstico CIE-10, tratamiento,
+  observaciones) e historial completo por paciente — ver sección de Historia clínica.
 - Horario comercial y días laborales configurables por institución.
 - Checkout simulado estilo Epayco/Wompi (Pendiente → Aprobado/Rechazado) con webhook firmado (HMAC).
 - Consentimiento y auditoría de Habeas Data (Ley 1581 de 2012) en cada registro/pago.
@@ -76,6 +84,65 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Po
 dotnet user-secrets set "Email:Password" "tu-contraseña-de-aplicación-de-gmail"  # opcional
 dotnet run
 ```
+
+## Recordatorio de citas (correo + SMS + WhatsApp)
+
+Un job periódico (Hangfire, corre cada 15 min, storage en el mismo Postgres — sin infraestructura aparte)
+manda un recordatorio de cita por correo, SMS y WhatsApp una cantidad configurable de horas antes
+(`Recordatorios:HorasAntes`, 24h por defecto). Los tres canales son independientes: si falta configurar
+alguno, o si uno falla, los demás igual se mandan — nunca bloquea el agendamiento ni entre sí.
+
+- **Correo**: reutiliza la config de `Correo`/`Email` de arriba, no necesita nada adicional.
+- **SMS y WhatsApp**: usan [Twilio](https://www.twilio.com/try-twilio) (cuenta gratis, sin tarjeta para
+  probar). Sin `Twilio:AccountSid`/`AuthToken`, esos dos canales simplemente se omiten (queda en el log).
+
+```bash
+cd src/NexusCol.WebUI
+dotnet user-secrets set "Twilio:AccountSid" "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+dotnet user-secrets set "Twilio:AuthToken" "tu-auth-token"
+dotnet user-secrets set "Twilio:SmsFromNumber" "+15017122661"        # número propio de Twilio, formato E.164
+dotnet user-secrets set "Twilio:WhatsAppFromNumber" "+14155238886"   # número del WhatsApp Sandbox (dev)
+```
+
+Para WhatsApp en modo desarrollo, Twilio da un **sandbox** compartido y gratis (panel → Messaging → Try it
+out → Send a WhatsApp message): cada paciente que quiera recibir el recordatorio debe mandarle una vez, por
+WhatsApp, el código `join <palabra-clave>` que indique el panel — sin eso, Twilio rechaza el envío a ese
+número. Para producción real hace falta un número de WhatsApp Business verificado ante Meta (puede ser un
+número virtual de Twilio, no una SIM personal).
+
+Con Docker, las mismas variables van en `.env` (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
+`TWILIO_SMS_FROM`, `TWILIO_WHATSAPP_FROM`, `RECORDATORIO_HORAS_ANTES`) — ver `.env.example`.
+
+El panel de Hangfire (`/hangfire`, restringido a Admin/SuperAdmin) muestra las corridas del job
+`recordatorios-citas`, útil para confirmar que corrió y ver errores puntuales por reserva.
+
+## Lista de espera
+
+Desde `Reservas/Agendar`, si no hay horarios disponibles para el servicio elegido aparece un botón
+"Agregar a lista de espera" (con la opción de que el paciente solo pueda ese día puntual, o cualquier
+día). El personal ve el panel completo en **Panel → Lista de espera**.
+
+Cuando se cancela una reserva, `ReservaService` avisa automáticamente (correo + SMS + WhatsApp, mismos
+canales e igual criterio best-effort que los recordatorios) a los primeros 3 pacientes en espera de ese
+mismo servicio — por orden de llegada (FIFO), y solo a quienes esperan "cualquier día" o esperan justo el
+día que se liberó. La notificación **no agenda nada sola**: el personal sigue siendo quien llama y agenda
+desde `Reservas/Agendar`, como cualquier otra cita — así funciona el resto del sistema (ver nota en
+`ReservasController`: el agendamiento lo hace la institución, no el paciente).
+
+## Historia clínica
+
+Cada cita **Confirmada** o **Completada** puede tener una nota de evolución clínica: motivo de consulta,
+diagnóstico (código CIE-10 + descripción libre — se valida el formato del código, no contra un catálogo
+completo de CIE-10, fuera de alcance de esta versión), tratamiento y observaciones. Es una nota por
+reserva (no un campo libre reutilizable): al guardarla de nuevo se actualiza la misma, no se duplica.
+
+- **Registrar/editar** (solo Admin/Operador): botón "Registrar"/"Editar" en el detalle de la cita, o desde
+  el historial completo del paciente.
+- **Historial completo de un paciente**: el personal puede ver el de cualquier paciente de su institución;
+  el paciente solo puede ver el propio (`NotaClinicaController.Historial` valida esto — otro paciente
+  intentando ver uno ajeno recibe `Forbid`, redirige a *Acceso denegado*).
+- El campo `Reserva.Notas` original queda para observaciones administrativas del agendamiento (ej: "pidió
+  turno por teléfono"), separado de la nota clínica real.
 
 ## Pruebas
 

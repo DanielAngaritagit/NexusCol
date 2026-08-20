@@ -34,6 +34,17 @@ public static class DependencyInjection
         services.Configure<EmailSettings>(configuration.GetSection("Email"));
         services.AddScoped<IEmailService, MailKitEmailService>();
 
+        services.Configure<TwilioSettings>(configuration.GetSection("Twilio"));
+        services.AddScoped<ISmsService, TwilioSmsService>();
+        services.AddScoped<IWhatsAppService, TwilioWhatsAppService>();
+
+        services.Configure<RecordatorioSettings>(configuration.GetSection("Recordatorios"));
+        services.AddScoped<IRecordatorioService, RecordatorioService>();
+
+        services.AddScoped<IListaEsperaService, ListaEsperaService>();
+
+        services.AddScoped<INotaClinicaService, NotaClinicaService>();
+
         return services;
     }
 }

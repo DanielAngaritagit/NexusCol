@@ -1,0 +1,63 @@
+@model List<ListaEsperaItemDto>
+@{
+    ViewData["Title"] = "Lista de espera";
+    var cultura = new System.Globalization.CultureInfo("es-CO");
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-2">
+    <div>
+        <h1 class="h4 mb-0"><i class="bi bi-hourglass-split me-2 text-primary"></i>Lista de espera</h1>
+        <p class="text-nexus-muted small mb-0">Pacientes esperando un cupo. Al cancelar una cita se avisa automáticamente a los primeros de la lista del mismo servicio.</p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" asp-controller="Admin" asp-action="Dashboard"><i class="bi bi-arrow-left me-1"></i>Volver al panel</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body empty-state py-5">
+            <div class="empty-icon mx-auto"><i class="bi bi-hourglass"></i></div>
+            <p class="text-nexus-muted small mb-0 mt-2">No hay nadie en lista de espera por ahora.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Servicio</th>
+                        <th>Paciente</th>
+                        <th>Fecha deseada</th>
+                        <th>Estado</th>
+                        <th>En espera desde</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ServicioNombre</td>
+                            <td>
+                                <div class="fw-semibold">@item.ClienteNombre</div>
+                                <div class="text-nexus-muted small">@item.ClienteDocumento</div>
+                            </td>
+                            <td>@(item.FechaDeseada?.ToString("dd/MM/yyyy") ?? "Cualquier día")</td>
+                            <td><span class="badge badge-estado-@item.Estado.ToString().ToLowerInvariant()">@item.Estado</span></td>
+                            <td class="small text-nexus-muted">@item.CreatedAtUtc.AHoraColombia().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end">
+                                <form asp-controller="ListaEspera" asp-action="Cancelar" asp-route-id="@item.Id" method="post"
+                                      onsubmit="return confirm('¿Sacar a este paciente de la lista de espera?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

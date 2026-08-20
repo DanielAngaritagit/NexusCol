@@ -230,7 +230,18 @@
         const horarios = await resp.json();
 
         if (!horarios.length) {
-            contenedor.innerHTML = '<p class="text-nexus-muted small mb-0">No hay horarios disponibles para esa fecha.</p>';
+            contenedor.innerHTML = `
+                <p class="text-nexus-muted small mb-2">No hay horarios disponibles para esa fecha.</p>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btnListaEspera">
+                    <i class="bi bi-hourglass-split me-1"></i>Agregar a lista de espera
+                </button>
+                <div class="form-check mt-2">
+                    <input type="checkbox" id="chkCualquierDia" class="form-check-input" />
+                    <label class="form-check-label small" for="chkCualquierDia">Cualquier día le sirve (no solo esta fecha)</label>
+                </div>
+                <div id="listaEsperaMsg" class="small mt-2"></div>
+            `;
+            document.getElementById('btnListaEspera').addEventListener('click', agregarAListaEspera);
             return;
         }
 
@@ -259,6 +270,41 @@
         document.getElementById('inputFechaInicioEpochMs').value = new Date(utc).getTime();
         document.getElementById('inputNotasHidden').value = document.getElementById('inputNotas').value;
         document.getElementById('formAgendar').submit();
+    }
+
+    async function agregarAListaEspera() {
+        if (!pacienteSeleccionadoId) {
+            alert('Primero elegí o registrá un paciente.');
+            return;
+        }
+
+        const cualquierDia = document.getElementById('chkCualquierDia').checked;
+        const fecha = document.getElementById('fechaInput').value;
+        const token = document.querySelector('#formAgendar input[name="__RequestVerificationToken"]')?.value;
+
+        const body = new URLSearchParams({
+            pacienteId: pacienteSeleccionadoId,
+            servicioId: servicioSeleccionado,
+            __RequestVerificationToken: token
+        });
+        if (!cualquierDia) body.set('fechaDeseada', fecha);
+
+        const resp = await fetch('/ListaEspera/Agregar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString()
+        });
+
+        const msg = document.getElementById('listaEsperaMsg');
+        if (resp.ok) {
+            msg.className = 'small mt-2 text-success';
+            msg.textContent = 'Paciente agregado a la lista de espera. Se le avisará por correo/SMS/WhatsApp si se libera un cupo.';
+            document.getElementById('btnListaEspera').disabled = true;
+        } else {
+            const error = await resp.json();
+            msg.className = 'small mt-2 text-danger';
+            msg.textContent = error.error || 'No se pudo agregar a la lista de espera.';
+        }
     }
 </script>
 }

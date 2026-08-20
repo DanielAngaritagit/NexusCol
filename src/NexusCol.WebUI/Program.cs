@@ -1,8 +1,11 @@
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Identity;
 using NexusCol.Application.Interfaces;
 using NexusCol.Infrastructure;
 using NexusCol.Infrastructure.Identity;
 using NexusCol.Infrastructure.Persistence;
+using NexusCol.WebUI.Filters;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +13,17 @@ var builder = WebApplication.CreateBuilder(args);
 QuestPDF.Settings.License = LicenseType.Community;
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("No se encontró la cadena de conexión 'DefaultConnection'.");
+
+// Hangfire guarda sus jobs en el mismo Postgres de la app (una tabla más, nada de infraestructura aparte).
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
+builder.Services.AddHangfireServer();
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
@@ -65,6 +79,12 @@ app.Use(async (context, next) =>
 
 app.UseAuthorization();
 
+// Panel de monitoreo de jobs (incluye el de recordatorios) — restringido a Admin/SuperAdmin, ver HangfireAuthorizationFilter.
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+    Authorization = [new HangfireAuthorizationFilter()]
+});
+
 app.MapStaticAssets();
 
 app.MapControllerRoute(
@@ -82,5 +102,12 @@ using (var scope = app.Services.CreateScope())
 {
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
+
+// Cada 15 min: manda el recordatorio de citas cuya hora cae dentro de la ventana configurada
+// (Recordatorios:HorasAntes, 24h por defecto) y que todavía no lo recibieron.
+RecurringJob.AddOrUpdate<IRecordatorioService>(
+    "recordatorios-citas",
+    servicio => servicio.EnviarRecordatoriosPendientesAsync(CancellationToken.None),
+    "*/15 * * * *");
 
 app.Run();

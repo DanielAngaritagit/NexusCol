@@ -22,6 +22,9 @@ public class Reserva : BaseTenantEntity
     public string? Notas { get; set; }
     public string? MotivoCancelacion { get; set; }
 
+    /// <summary>Momento en que se envió el recordatorio previo a la cita (correo/SMS/WhatsApp). Null = todavía no se le envió.</summary>
+    public DateTime? RecordatorioEnviadoUtc { get; set; }
+
     public Tenant Tenant { get; set; } = null!;
     public Pago? Pago { get; set; }
 

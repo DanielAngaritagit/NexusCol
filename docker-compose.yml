@@ -40,6 +40,13 @@ services:
       Email__Username: ${EMAIL_USERNAME:-}
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__FromName: NexusCol
+      # Recordatorio de cita por SMS/WhatsApp (Twilio). Sin estas variables, RecordatorioService omite esos
+      # dos canales y solo manda el recordatorio por correo — igual que el correo, nunca bloquea nada.
+      Twilio__AccountSid: ${TWILIO_ACCOUNT_SID:-}
+      Twilio__AuthToken: ${TWILIO_AUTH_TOKEN:-}
+      Twilio__SmsFromNumber: ${TWILIO_SMS_FROM:-}
+      Twilio__WhatsAppFromNumber: ${TWILIO_WHATSAPP_FROM:-}
+      Recordatorios__HorasAntes: ${RECORDATORIO_HORAS_ANTES:-24}
     ports:
       - "8080:8080"
 

@@ -12,6 +12,7 @@
     <div class="d-flex gap-2 flex-wrap">
         <a class="btn btn-accent btn-sm" asp-controller="Reservas" asp-action="Agendar"><i class="bi bi-plus-circle me-1"></i>Agendar cita</a>
         <a class="btn btn-outline-primary btn-sm" asp-controller="Reservas" asp-action="Calendario"><i class="bi bi-calendar3 me-1"></i>Calendario</a>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="ListaEspera" asp-action="Index"><i class="bi bi-hourglass-split me-1"></i>Lista de espera</a>
         <a class="btn btn-outline-primary btn-sm" asp-controller="Admin" asp-action="Servicios"><i class="bi bi-clipboard2-pulse me-1"></i>Servicios</a>
         @if (User.IsInRole(AppRoles.Admin))
         {
@@ -22,33 +23,40 @@
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
+    <div class="col">
         <div class="card-stat" style="--stat-color:#2563eb;">
             <div class="stat-icon"><i class="bi bi-calendar2-week"></i></div>
             <div class="stat-label">Citas del mes</div>
             <div class="stat-value">@Model.TotalReservasMes</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col">
         <div class="card-stat" style="--stat-color:#10b981;">
             <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
             <div class="stat-label">Ingresos del mes</div>
             <div class="stat-value">@Model.IngresosMes.ToString("C0", cultura)</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col">
         <div class="card-stat" style="--stat-color:#0ea5e9;">
             <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
             <div class="stat-label">Tasa de ocupación</div>
             <div class="stat-value">@Model.TasaOcupacionPorcentaje%</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col">
         <div class="card-stat" style="--stat-color:#dc2626;">
             <div class="stat-icon"><i class="bi bi-calendar2-x"></i></div>
             <div class="stat-label">Tasa de cancelación</div>
             <div class="stat-value">@Model.TasaCancelacionPorcentaje%</div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card-stat" style="--stat-color:#eda100;">
+            <div class="stat-icon"><i class="bi bi-person-x"></i></div>
+            <div class="stat-label">Tasa de inasistencia</div>
+            <div class="stat-value">@Model.TasaInasistenciaPorcentaje%</div>
         </div>
     </div>
 </div>
@@ -97,6 +105,54 @@
                     <div class="empty-state py-4">
                         <div class="empty-icon mx-auto"><i class="bi bi-graph-up"></i></div>
                         <p class="text-nexus-muted small mb-0 mt-2">Todavía no hay pagos aprobados este mes.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-1">Ocupación e ingresos por operador</h2>
+                <p class="text-nexus-muted small mb-3">Carga de citas y resultado por médico/operador, este mes.</p>
+                @if (Model.MetricasPorOperador.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Operador</th>
+                                    <th class="text-end">Citas</th>
+                                    <th class="text-end">Completadas</th>
+                                    <th class="text-end">Inasistencias</th>
+                                    <th class="text-end">Canceladas</th>
+                                    <th class="text-end">Ingresos generados</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var op in Model.MetricasPorOperador)
+                            {
+                                <tr>
+                                    <td>@op.Nombre</td>
+                                    <td class="text-end">@op.TotalReservas</td>
+                                    <td class="text-end">@op.Completadas</td>
+                                    <td class="text-end">@op.NoShow</td>
+                                    <td class="text-end">@op.Canceladas</td>
+                                    <td class="text-end">@op.IngresosGenerados.ToString("C0", cultura)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-icon mx-auto"><i class="bi bi-person-badge"></i></div>
+                        <p class="text-nexus-muted small mb-0 mt-2">Todavía no hay citas con operador asignado este mes.</p>
                     </div>
                 }
             </div>

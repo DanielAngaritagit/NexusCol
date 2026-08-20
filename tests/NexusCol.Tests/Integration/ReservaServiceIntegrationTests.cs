@@ -16,7 +16,10 @@ namespace NexusCol.Tests.Integration;
 public class ReservaServiceIntegrationTests(PostgresContainerFixture fixture) : IClassFixture<PostgresContainerFixture>
 {
     private static ReservaService CrearServicio(NexusCol.Infrastructure.Persistence.ApplicationDbContext db) =>
-        new(db, new NoOpEmailService(), NullLogger<ReservaService>.Instance);
+        new(db, new NoOpEmailService(), CrearListaEsperaService(db), NullLogger<ReservaService>.Instance);
+
+    private static ListaEsperaService CrearListaEsperaService(NexusCol.Infrastructure.Persistence.ApplicationDbContext db) =>
+        new(db, new NoOpEmailService(), new NoOpSmsService(), new NoOpWhatsAppService(), NullLogger<ListaEsperaService>.Instance);
 
     private static async Task<(Tenant tenant, ServicioReservable servicio, ApplicationUser paciente)> SembrarNegocioAsync(
         NexusCol.Infrastructure.Persistence.ApplicationDbContext db)

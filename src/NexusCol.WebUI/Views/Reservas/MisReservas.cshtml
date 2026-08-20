@@ -33,7 +33,7 @@ else
                     @foreach (var reserva in Model)
                     {
                         <tr>
-                            <td><i class="bi bi-clock text-nexus-muted me-1"></i>@reserva.FechaInicioUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><i class="bi bi-clock text-nexus-muted me-1"></i>@reserva.FechaInicioUtc.AHoraColombia().ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@reserva.Servicio.Nombre</td>
                             <td><span class="badge badge-estado-@reserva.Estado.ToString().ToLowerInvariant()">@reserva.Estado</span></td>
                             <td>

@@ -14,10 +14,13 @@ public interface IReservaService
 
     Task<Result> ConfirmarReservaAsync(Guid tenantId, Guid reservaId, CancellationToken ct = default);
 
+    /// <summary>Mueve una reserva Pendiente o Confirmada a un nuevo horario, validando cruce contra el mismo operador/servicio.</summary>
+    Task<Result> ReprogramarReservaAsync(Guid tenantId, Guid reservaId, DateTime nuevaFechaInicioUtc, CancellationToken ct = default);
+
     Task<List<ReservaCalendarEventDto>> ObtenerEventosCalendarioAsync(Guid tenantId, DateTime desdeUtc, DateTime hastaUtc, Guid? operadorId = null, CancellationToken ct = default);
 
     Task<ReservaDetalleDto?> ObtenerDetalleAsync(Guid tenantId, Guid reservaId, CancellationToken ct = default);
 
     /// <summary>Franjas horarias (en UTC) disponibles para un servicio en una fecha, dentro del horario comercial fijo (8:00-18:00 hora Colombia).</summary>
-    Task<List<DateTime>> ObtenerHorariosDisponiblesAsync(Guid tenantId, Guid servicioId, DateOnly fecha, Guid? operadorId = null, CancellationToken ct = default);
+    Task<List<DateTime>> ObtenerHorariosDisponiblesAsync(Guid tenantId, Guid servicioId, DateOnly fecha, Guid? operadorId = null, Guid? excluirReservaId = null, CancellationToken ct = default);
 }

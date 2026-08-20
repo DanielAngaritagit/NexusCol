@@ -24,8 +24,10 @@ public class ReservaCalendarEventDto
 public class ReservaDetalleDto
 {
     public Guid Id { get; set; }
+    public Guid ServicioId { get; set; }
     public string ServicioNombre { get; set; } = string.Empty;
     public decimal ServicioPrecio { get; set; }
+    public Guid ClienteId { get; set; }
     public string ClienteNombre { get; set; } = string.Empty;
     public Guid? OperadorId { get; set; }
     public string? OperadorNombre { get; set; }

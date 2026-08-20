@@ -9,13 +9,21 @@ public class DashboardMetricasDto
     public decimal IngresosMes { get; set; }
     public decimal TasaOcupacionPorcentaje { get; set; }
     public decimal TasaCancelacionPorcentaje { get; set; }
+
+    /// <summary>NoShow / (Completada + NoShow) — de las citas que llegaron a su hora, cuántas fueron inasistencia. 0 si ninguna cita del mes llegó a esa instancia todavía.</summary>
+    public decimal TasaInasistenciaPorcentaje { get; set; }
+
     public List<ServicioMasReservadoDto> ServiciosMasReservados { get; set; } = [];
     public List<IngresoPorDiaDto> IngresosPorDia { get; set; } = [];
+    public List<OperadorMetricaDto> MetricasPorOperador { get; set; } = [];
 }
 
 public record ServicioMasReservadoDto(string Nombre, int CantidadReservas, decimal IngresosGenerados);
 
 public record IngresoPorDiaDto(DateOnly Fecha, decimal Total);
+
+/// <summary>Desglose por médico/operador: carga de citas, resultado (completadas/no-show/canceladas) e ingresos que generó.</summary>
+public record OperadorMetricaDto(string Nombre, int TotalReservas, int Completadas, int NoShow, int Canceladas, decimal IngresosGenerados);
 
 public class ReporteFiltroDto
 {

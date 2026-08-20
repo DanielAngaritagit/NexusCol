@@ -1,0 +1,80 @@
+@model ReservaDetalleDto
+@{
+    ViewData["Title"] = "Reprogramar cita";
+    var reservaId = (Guid)ViewBag.ReservaId;
+}
+
+<h1 class="h4 mb-1"><i class="bi bi-calendar2-week me-2 text-primary"></i>Reprogramar cita</h1>
+<p class="text-nexus-muted small mb-4">
+    @Model.ServicioNombre — @Model.ClienteNombre
+    <br />
+    Horario actual: <strong>@Model.FechaInicioUtc.AHoraColombia().ToString("dddd dd 'de' MMMM 'de' yyyy, HH:mm", new System.Globalization.CultureInfo("es-CO"))</strong>
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Elegí el nuevo horario</h2>
+                <div class="mb-3" style="max-width: 220px;">
+                    <input type="date" id="fechaInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div id="horariosContainer" class="d-flex flex-wrap gap-2 mb-3">
+                    <p class="text-nexus-muted small mb-0">Cargando horarios...</p>
+                </div>
+                <div id="reprogramarError" class="text-danger small mb-2 d-none"></div>
+                <a asp-controller="Reservas" asp-action="Detalle" asp-route-id="@reservaId" class="btn btn-outline-secondary btn-sm">Cancelar</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="formReprogramar" asp-controller="Reservas" asp-action="Reprogramar" asp-route-id="@reservaId" method="post" class="d-none">
+    <input type="hidden" name="nuevaFechaEpochMs" id="inputNuevaFechaEpochMs" />
+</form>
+
+@section Scripts {
+<script>
+    const RESERVA_ID = '@reservaId';
+    const SERVICIO_ID = '@Model.ServicioId';
+    const OPERADOR_ID = @Html.Raw(Model.OperadorId is null ? "null" : $"'{Model.OperadorId}'");
+
+    document.getElementById('fechaInput').addEventListener('change', cargarHorarios);
+    cargarHorarios();
+
+    async function cargarHorarios() {
+        const contenedor = document.getElementById('horariosContainer');
+        const fecha = document.getElementById('fechaInput').value;
+        contenedor.innerHTML = '<p class="text-nexus-muted small mb-0">Cargando horarios...</p>';
+
+        let url = `/Reservas/HorariosDisponibles?servicioId=${SERVICIO_ID}&fecha=${fecha}&excluirReservaId=${RESERVA_ID}`;
+        if (OPERADOR_ID) url += `&operadorId=${OPERADOR_ID}`;
+
+        const resp = await fetch(url);
+        const horarios = await resp.json();
+
+        if (!horarios.length) {
+            contenedor.innerHTML = '<p class="text-nexus-muted small mb-0">No hay horarios disponibles para esa fecha.</p>';
+            return;
+        }
+
+        contenedor.innerHTML = '';
+        horarios.forEach(h => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-primary horario-btn';
+            btn.textContent = h.local;
+            btn.addEventListener('click', () => confirmarReprogramacion(h.utc, btn));
+            contenedor.appendChild(btn);
+        });
+    }
+
+    function confirmarReprogramacion(utc, btn) {
+        document.querySelectorAll('.horario-btn').forEach(b => b.classList.remove('btn-primary', 'active'));
+        btn.classList.add('btn-primary', 'active');
+
+        document.getElementById('inputNuevaFechaEpochMs').value = new Date(utc).getTime();
+        document.getElementById('formReprogramar').submit();
+    }
+</script>
+}

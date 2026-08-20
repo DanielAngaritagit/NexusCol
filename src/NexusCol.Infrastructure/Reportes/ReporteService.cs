@@ -2,6 +2,7 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using NexusCol.Application.DTOs;
 using NexusCol.Application.Interfaces;
+using NexusCol.Domain.Common;
 using NexusCol.Domain.Enums;
 using NexusCol.Infrastructure.Persistence;
 using QuestPDF.Fluent;
@@ -49,6 +50,27 @@ public class ReporteService(ApplicationDbContext db) : IReporteService
             .OrderBy(i => i.Fecha)
             .ToList();
 
+        // Universo de inasistencia: solo citas que ya llegaron a su hora (Completada o NoShow) — una
+        // Pendiente/Confirmada futura, o una Cancelada a tiempo, no cuenta como "no se presentó".
+        var completadas = reservasDelMes.Count(r => r.Estado == EstadoReserva.Completada);
+        var universoInasistencia = completadas + noShow;
+
+        var operadorIds = reservasDelMes.Where(r => r.OperadorId.HasValue).Select(r => r.OperadorId!.Value).Distinct().ToList();
+        var nombresOperadores = await db.Users.Where(u => operadorIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.NombreCompleto, ct);
+
+        var metricasPorOperador = reservasDelMes
+            .Where(r => r.OperadorId.HasValue)
+            .GroupBy(r => r.OperadorId!.Value)
+            .Select(g => new OperadorMetricaDto(
+                nombresOperadores.GetValueOrDefault(g.Key, "(operador eliminado)"),
+                g.Count(),
+                g.Count(r => r.Estado == EstadoReserva.Completada),
+                g.Count(r => r.Estado == EstadoReserva.NoShow),
+                g.Count(r => r.Estado == EstadoReserva.Cancelada),
+                g.Where(r => r.Pago is { Estado: EstadoPago.Aprobado }).Sum(r => r.Pago!.Total)))
+            .OrderByDescending(o => o.IngresosGenerados)
+            .ToList();
+
         return new DashboardMetricasDto
         {
             TotalReservasMes = total,
@@ -58,8 +80,10 @@ public class ReporteService(ApplicationDbContext db) : IReporteService
             IngresosMes = ingresos,
             TasaOcupacionPorcentaje = total == 0 ? 0 : Math.Round(confirmadas * 100m / total, 1),
             TasaCancelacionPorcentaje = total == 0 ? 0 : Math.Round(canceladas * 100m / total, 1),
+            TasaInasistenciaPorcentaje = universoInasistencia == 0 ? 0 : Math.Round(noShow * 100m / universoInasistencia, 1),
             ServiciosMasReservados = serviciosMasReservados,
-            IngresosPorDia = ingresosPorDia
+            IngresosPorDia = ingresosPorDia,
+            MetricasPorOperador = metricasPorOperador
         };
     }
 
@@ -141,7 +165,7 @@ public class ReporteService(ApplicationDbContext db) : IReporteService
 
                     foreach (var fila in filas)
                     {
-                        table.Cell().Border(1).Padding(4).Text(fila.FechaInicio.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
+                        table.Cell().Border(1).Padding(4).Text(fila.FechaInicio.AHoraColombia().ToString("dd/MM/yyyy HH:mm"));
                         table.Cell().Border(1).Padding(4).Text(fila.Servicio);
                         table.Cell().Border(1).Padding(4).Text(fila.Cliente);
                         table.Cell().Border(1).Padding(4).Text(fila.Operador ?? "-");
@@ -183,7 +207,7 @@ public class ReporteService(ApplicationDbContext db) : IReporteService
         var fila = 4;
         foreach (var f in filas)
         {
-            hoja.Cell(fila, 1).Value = f.FechaInicio.ToLocalTime();
+            hoja.Cell(fila, 1).Value = f.FechaInicio.AHoraColombia();
             hoja.Cell(fila, 1).Style.DateFormat.Format = "dd/mm/yyyy hh:mm";
             hoja.Cell(fila, 2).Value = f.Servicio;
             hoja.Cell(fila, 3).Value = f.Cliente;

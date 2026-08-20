@@ -7,6 +7,7 @@ using NexusCol.Application.DTOs;
 using NexusCol.Application.Interfaces;
 using NexusCol.Application.Validation;
 using NexusCol.Domain.Common;
+using NexusCol.Domain.Enums;
 using NexusCol.Infrastructure.Identity;
 using NexusCol.Infrastructure.Persistence;
 
@@ -19,6 +20,7 @@ namespace NexusCol.WebUI.Controllers;
 /// </summary>
 public class ReservasController(
     IReservaService reservaService,
+    INotaClinicaService notaClinicaService,
     ITenantProvider tenantProvider,
     ApplicationDbContext db,
     UserManager<ApplicationUser> userManager) : Controller
@@ -148,10 +150,10 @@ public class ReservasController(
     /// <summary>Franjas horarias disponibles para un servicio en una fecha (AJAX, usado por el personal al agendar).</summary>
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
-    public async Task<IActionResult> HorariosDisponibles(Guid servicioId, DateOnly fecha)
+    public async Task<IActionResult> HorariosDisponibles(Guid servicioId, DateOnly fecha, Guid? operadorId = null, Guid? excluirReservaId = null)
     {
-        var horarios = await reservaService.ObtenerHorariosDisponiblesAsync(TenantId, servicioId, fecha);
-        return Json(horarios.Select(h => new { utc = h, local = h.AddHours(-5).ToString("HH:mm") }));
+        var horarios = await reservaService.ObtenerHorariosDisponiblesAsync(TenantId, servicioId, fecha, operadorId, excluirReservaId);
+        return Json(horarios.Select(h => new { utc = h, local = h.AHoraColombia().ToString("HH:mm") }));
     }
 
     [HttpPost]
@@ -214,6 +216,9 @@ public class ReservasController(
 
         if (esStaff)
             ViewBag.Operadores = await ObtenerOperadoresAsync();
+
+        if (detalle.Estado is EstadoReserva.Confirmada or EstadoReserva.Completada)
+            ViewBag.NotaClinica = await notaClinicaService.ObtenerPorReservaAsync(TenantId, id);
 
         return View(detalle);
     }
@@ -279,6 +284,38 @@ public class ReservasController(
         var resultado = await reservaService.CancelarReservaAsync(TenantId, id, UsuarioId, motivo ?? "Cancelada por el usuario.");
         TempData[resultado.EsExitoso ? "Mensaje" : "Error"] = resultado.EsExitoso
             ? "La reserva fue cancelada."
+            : string.Join(" ", resultado.Errores);
+
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    public async Task<IActionResult> Reprogramar(Guid id)
+    {
+        var detalle = await reservaService.ObtenerDetalleAsync(TenantId, id);
+        if (detalle is null) return NotFound();
+
+        if (detalle.Estado is not (EstadoReserva.Pendiente or EstadoReserva.Confirmada))
+        {
+            TempData["Error"] = "Solo se pueden reprogramar reservas Pendientes o Confirmadas.";
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+
+        ViewBag.ReservaId = id;
+        return View(detalle);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Operador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reprogramar(Guid id, long nuevaFechaEpochMs)
+    {
+        var nuevaFechaUtc = DateTimeOffset.FromUnixTimeMilliseconds(nuevaFechaEpochMs).UtcDateTime;
+        var resultado = await reservaService.ReprogramarReservaAsync(TenantId, id, nuevaFechaUtc);
+
+        TempData[resultado.EsExitoso ? "Mensaje" : "Error"] = resultado.EsExitoso
+            ? "La reserva fue reprogramada."
             : string.Join(" ", resultado.Errores);
 
         return RedirectToAction(nameof(Detalle), new { id });

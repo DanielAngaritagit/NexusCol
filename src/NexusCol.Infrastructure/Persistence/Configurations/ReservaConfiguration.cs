@@ -32,5 +32,9 @@ public class ReservaConfiguration : IEntityTypeConfiguration<Reserva>
         // Índice clave para las consultas de solapamiento y de calendario (por tenant + operador + rango).
         builder.HasIndex(r => new { r.TenantId, r.OperadorId, r.FechaInicioUtc, r.FechaFinUtc });
         builder.HasIndex(r => new { r.TenantId, r.ClienteId });
+
+        // El job de recordatorios (RecordatorioService) escanea TODOS los tenants por fecha/estado sin
+        // filtrar por TenantId primero — este índice es el que usa esa consulta.
+        builder.HasIndex(r => new { r.RecordatorioEnviadoUtc, r.Estado, r.FechaInicioUtc });
     }
 }

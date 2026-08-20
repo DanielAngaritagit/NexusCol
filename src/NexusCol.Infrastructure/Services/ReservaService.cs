@@ -3,18 +3,23 @@ using Microsoft.Extensions.Logging;
 using NexusCol.Application.Common;
 using NexusCol.Application.DTOs;
 using NexusCol.Application.Interfaces;
+using NexusCol.Domain.Common;
 using NexusCol.Domain.Entities;
 using NexusCol.Domain.Enums;
 using NexusCol.Infrastructure.Persistence;
 
 namespace NexusCol.Infrastructure.Services;
 
-public class ReservaService(ApplicationDbContext db, IEmailService emailService, ILogger<ReservaService> logger) : IReservaService
+public class ReservaService(
+    ApplicationDbContext db,
+    IEmailService emailService,
+    IListaEsperaService listaEsperaService,
+    ILogger<ReservaService> logger) : IReservaService
 {
     private static readonly EstadoReserva[] EstadosQueBloqueanHorario = [EstadoReserva.Pendiente, EstadoReserva.Confirmada];
 
-    // Colombia no observa horario de verano: UTC-5 todo el año. El horario comercial en sí es configurable por tenant.
-    private static readonly TimeSpan ZonaHorariaColombia = TimeSpan.FromHours(-5);
+    // El horario comercial en sí es configurable por tenant; el offset fijo UTC-5 vive en HorarioColombia.
+    private static readonly TimeSpan ZonaHorariaColombia = HorarioColombia.Offset;
 
     public async Task<bool> HayCruceHorarioAsync(Guid tenantId, DisponibilidadRequest request, CancellationToken ct = default)
     {
@@ -110,7 +115,23 @@ public class ReservaService(ApplicationDbContext db, IEmailService emailService,
         reserva.MotivoCancelacion = motivo;
 
         await db.SaveChangesAsync(ct);
+
+        await NotificarListaEsperaAsync(tenantId, reserva.ServicioId, reserva.FechaInicioUtc, ct);
+
         return Result.Exito();
+    }
+
+    /// <summary>Igual criterio que las notificaciones de correo: si falla, se loguea y no revierte la cancelación ya guardada.</summary>
+    private async Task NotificarListaEsperaAsync(Guid tenantId, Guid servicioId, DateTime fechaLiberadaUtc, CancellationToken ct)
+    {
+        try
+        {
+            await listaEsperaService.NotificarCupoLiberadoAsync(tenantId, servicioId, fechaLiberadaUtc, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo notificar a la lista de espera del servicio {ServicioId}.", servicioId);
+        }
     }
 
     public async Task<Result> ConfirmarReservaAsync(Guid tenantId, Guid reservaId, CancellationToken ct = default)
@@ -125,6 +146,61 @@ public class ReservaService(ApplicationDbContext db, IEmailService emailService,
         reserva.Estado = EstadoReserva.Confirmada;
         await db.SaveChangesAsync(ct);
         return Result.Exito();
+    }
+
+    public async Task<Result> ReprogramarReservaAsync(Guid tenantId, Guid reservaId, DateTime nuevaFechaInicioUtc, CancellationToken ct = default)
+    {
+        var reserva = await db.Reservas.Include(r => r.Servicio).SingleOrDefaultAsync(r => r.Id == reservaId && r.TenantId == tenantId, ct);
+        if (reserva is null)
+            return Result.Fallo("La reserva no existe.");
+
+        if (reserva.Estado is not (EstadoReserva.Pendiente or EstadoReserva.Confirmada))
+            return Result.Fallo("Solo se pueden reprogramar reservas Pendientes o Confirmadas.");
+
+        if (nuevaFechaInicioUtc <= DateTime.UtcNow)
+            return Result.Fallo("No es posible reprogramar a una fecha/hora pasada.");
+
+        var nuevaFechaFin = nuevaFechaInicioUtc.AddMinutes(reserva.Servicio.DuracionMinutos);
+
+        var hayCruce = await HayCruceHorarioAsync(tenantId, new DisponibilidadRequest
+        {
+            ServicioId = reserva.ServicioId,
+            OperadorId = reserva.OperadorId,
+            FechaInicioUtc = nuevaFechaInicioUtc,
+            FechaFinUtc = nuevaFechaFin,
+            ExcluirReservaId = reserva.Id
+        }, ct);
+
+        if (hayCruce)
+            return Result.Fallo("El nuevo horario ya no está disponible. Por favor elige otro.");
+
+        var fechaAnteriorUtc = reserva.FechaInicioUtc;
+        reserva.FechaInicioUtc = nuevaFechaInicioUtc;
+        reserva.FechaFinUtc = nuevaFechaFin;
+        await db.SaveChangesAsync(ct);
+
+        await NotificarCitaReprogramadaAsync(tenantId, reserva.ClienteId, reserva.Servicio, fechaAnteriorUtc, nuevaFechaInicioUtc, ct);
+
+        return Result.Exito();
+    }
+
+    /// <summary>Igual criterio que NotificarCitaAgendadaAsync: un fallo de correo nunca debe revertir la reprogramación ya guardada.</summary>
+    private async Task NotificarCitaReprogramadaAsync(Guid tenantId, Guid clienteId, ServicioReservable servicio, DateTime fechaAnteriorUtc, DateTime fechaNuevaUtc, CancellationToken ct)
+    {
+        try
+        {
+            var paciente = await db.Users.SingleOrDefaultAsync(u => u.Id == clienteId, ct);
+            if (paciente?.Email is null) return;
+
+            var tenant = await db.Tenants.SingleAsync(t => t.Id == tenantId, ct);
+            var (asunto, html) = PlantillasCorreo.CitaReprogramada(tenant, paciente.NombreCompleto, servicio, fechaAnteriorUtc, fechaNuevaUtc);
+
+            await emailService.EnviarAsync(paciente.Email, paciente.NombreCompleto, asunto, html, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo enviar el correo de reprogramación de la cita para el cliente {ClienteId}.", clienteId);
+        }
     }
 
     public async Task<List<ReservaCalendarEventDto>> ObtenerEventosCalendarioAsync(
@@ -167,7 +243,9 @@ public class ReservaService(ApplicationDbContext db, IEmailService emailService,
         return new ReservaDetalleDto
         {
             Id = reserva.Id,
+            ServicioId = reserva.ServicioId,
             ServicioNombre = reserva.Servicio.Nombre,
+            ClienteId = reserva.ClienteId,
             ServicioPrecio = reserva.Servicio.Precio,
             ClienteNombre = cliente?.NombreCompleto ?? "(desconocido)",
             OperadorId = reserva.OperadorId,
@@ -181,7 +259,7 @@ public class ReservaService(ApplicationDbContext db, IEmailService emailService,
         };
     }
 
-    public async Task<List<DateTime>> ObtenerHorariosDisponiblesAsync(Guid tenantId, Guid servicioId, DateOnly fecha, Guid? operadorId = null, CancellationToken ct = default)
+    public async Task<List<DateTime>> ObtenerHorariosDisponiblesAsync(Guid tenantId, Guid servicioId, DateOnly fecha, Guid? operadorId = null, Guid? excluirReservaId = null, CancellationToken ct = default)
     {
         var servicio = await db.Servicios.SingleOrDefaultAsync(s => s.Id == servicioId && s.TenantId == tenantId && s.Activo, ct);
         if (servicio is null) return [];
@@ -195,6 +273,7 @@ public class ReservaService(ApplicationDbContext db, IEmailService emailService,
         var reservasDelDia = await db.Reservas
             .Where(r => r.TenantId == tenantId &&
                         EstadosQueBloqueanHorario.Contains(r.Estado) &&
+                        (excluirReservaId == null || r.Id != excluirReservaId) &&
                         r.FechaInicioUtc < finDiaUtc && r.FechaFinUtc > inicioDiaUtc &&
                         (operadorId != null ? r.OperadorId == operadorId : r.ServicioId == servicioId && r.OperadorId == null))
             .Select(r => new { r.FechaInicioUtc, r.FechaFinUtc })

@@ -201,6 +201,9 @@ a {
 .badge-estado-cancelada { background-color: #9ca3af; color: #fff; }
 .badge-estado-completada { background-color: var(--nexus-accent); color: #fff; }
 .badge-estado-noshow { background-color: var(--nexus-danger); color: #fff; }
+.badge-estado-activa { background-color: var(--nexus-warning); color: #1f2937; }
+.badge-estado-notificada { background-color: var(--nexus-primary); color: #fff; }
+.badge-estado-atendida { background-color: var(--nexus-accent); color: #fff; }
 
 .badge {
   font-weight: 600;

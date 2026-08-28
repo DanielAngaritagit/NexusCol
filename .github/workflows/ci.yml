@@ -1,0 +1,31 @@
+name: CI - NexusCol
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v5
+
+      - name: Instalar el SDK de .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependencias
+        run: dotnet restore NexusCol.slnx
+
+      - name: Compilar en Release
+        run: dotnet build NexusCol.slnx --configuration Release --no-restore
+
+      # Los tests usan Testcontainers -> levantan PostgreSQL en Docker.
+      # ubuntu-latest ya trae Docker corriendo, no hace falta un bloque services.
+      - name: Ejecutar pruebas
+        run: dotnet test NexusCol.slnx --configuration Release --no-build --verbosity normal

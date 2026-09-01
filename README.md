@@ -13,6 +13,8 @@ sistema de salud colombiano.
 - **MailKit** — notificación por correo al agendar/reprogramar una cita.
 - **Hangfire** (con storage en el mismo Postgres) — job periódico de recordatorio de cita.
 - **Twilio** — recordatorio de cita por SMS y WhatsApp (opcional, ver sección de Recordatorios).
+- **Claude (Anthropic)** — asistente virtual del widget de chat, con *tool use* (opcional, ver sección
+  de Asistente virtual).
 - **QuestPDF** + **ClosedXML** — reportes exportables a PDF/Excel.
 - **FullCalendar.js** + **Chart.js** — calendario y dashboard.
 - **xUnit** + **Testcontainers** — pruebas unitarias y de integración contra Postgres real.
@@ -29,6 +31,8 @@ sistema de salud colombiano.
   observaciones) e historial completo por paciente — ver sección de Historia clínica.
 - Afiliación a EPS/aseguradora: el paciente afiliado paga solo el copago en el checkout (el resto lo
   "cubre" la aseguradora, de forma simulada) — ver sección de Aseguradoras y EPS.
+- Asistente virtual (chat con IA) por institución: servicios, disponibilidad de horarios y datos de
+  contacto — ver sección de Asistente virtual.
 - Horario comercial y días laborales configurables por institución.
 - Checkout simulado estilo Epayco/Wompi (Pendiente → Aprobado/Rechazado) con webhook firmado (HMAC).
 - Consentimiento y auditoría de Habeas Data (Ley 1581 de 2012) en cada registro/pago.
@@ -162,6 +166,31 @@ entidad. Sirve para modelar el copago, no para facturar contra una aseguradora r
   aplica) se calcula sobre el copago, no sobre el precio de lista completo. Si la aseguradora se desactiva
   después, el paciente pasa a pagar el 100% en su próximo checkout (particular), sin tocar los pagos ya
   hechos — `Pago` guarda un snapshot de la aseguradora y el monto cubierto al momento de la transacción.
+
+## Asistente virtual (chat con IA)
+
+El botón flotante es un asistente real (Claude/Anthropic, con *tool use*), con acceso **solo a
+información general** — nunca toca datos de pacientes ni de citas, por Habeas Data:
+
+- **`buscar_servicios`** y **`consultar_horarios_disponibles`** — consultan el catálogo de servicios y
+  la disponibilidad real (reutiliza `IReservaService.ObtenerHorariosDisponiblesAsync`), nunca inventa
+  precios, duración ni horarios libres.
+- **`informacion_institucion`** — teléfono, correo y horario comercial del tenant actual.
+- El asistente **nunca agenda una cita** — el sistema entero está diseñado para que eso lo haga el
+  personal (ver la nota en `ReservasController`); si lo consultan, indica cómo contactar a la
+  institución para que lo agenden.
+- Solo aparece cuando hay un tenant resuelto (la página pública `/reservar/{tenant}`, o cualquier
+  página estando logueado) — nunca en páginas sin institución asociada (ej. el panel de SuperAdmin).
+
+```bash
+cd src/NexusCol.WebUI
+dotnet user-secrets set "Anthropic:ApiKey" "sk-ant-..."
+```
+
+La key se consigue en [console.anthropic.com](https://console.anthropic.com) (API Keys → Create Key;
+hay que agregar un método de pago, se cobra por uso). Con Docker, la misma variable va en `.env`
+(`ANTHROPIC_API_KEY`) — ver `.env.example`. Sin configurarla, el chat sigue apareciendo pero responde
+"todavía no está configurado" en vez de fallar.
 
 ## Pruebas
 

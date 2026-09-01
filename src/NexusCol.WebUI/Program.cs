@@ -6,6 +6,7 @@ using NexusCol.Infrastructure;
 using NexusCol.Infrastructure.Identity;
 using NexusCol.Infrastructure.Persistence;
 using NexusCol.WebUI.Filters;
+using NexusCol.WebUI.Services;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -49,6 +50,13 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddControllersWithViews();
+
+builder.Services.Configure<AnthropicSettings>(builder.Configuration.GetSection("Anthropic"));
+builder.Services.AddScoped<ChatAssistantService>();
+
+// El widget de chat manda el token por header (no hay <form> de por medio en esas llamadas AJAX),
+// en vez del campo oculto que usa el binding por defecto — igual criterio que en ecommerce-b2c.
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 
 var app = builder.Build();
 

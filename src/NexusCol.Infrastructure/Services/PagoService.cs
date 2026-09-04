@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using NexusCol.Application.Common;
 using NexusCol.Application.DTOs;
 using NexusCol.Application.Interfaces;
@@ -14,13 +15,19 @@ namespace NexusCol.Infrastructure.Services;
 /// Simula el flujo de checkout de una pasarela colombiana (Epayco/Wompi): crea el pago en Pendiente,
 /// y luego un webhook (ver ProcesarWebhookAsync) lo mueve a Aprobado/Rechazado, tal como ocurriría en producción.
 /// </summary>
-public class PagoService(ApplicationDbContext db) : IPagoService
+public class PagoService(ApplicationDbContext db, IConfiguration configuration) : IPagoService
 {
     // Simula la "llave secreta" que Epayco/Wompi te dan para firmar/verificar webhooks (HMAC).
-    // En un flujo real NUNCA está expuesta al navegador; aquí se calcula server-side para el simulador de sandbox.
-    private const string SecretoCompartidoSimulado = "nexuscol-sandbox-secret-2026";
+    // Se lee de configuración (Pagos:SecretoWebhookSandbox / variable de entorno) en vez de quedar
+    // fija en el código fuente, con un valor por defecto solo para que el sandbox funcione sin
+    // configuración adicional en desarrollo. En un flujo real con dinero de verdad, la pasarela
+    // jamás expondría esta llave al navegador; aquí sí se expone a propósito (ver PagosController)
+    // porque el simulador necesita poder "actuar" como la pasarela.
+    private string SecretoCompartidoSimulado => configuration["Pagos:SecretoWebhookSandbox"] is { Length: > 0 } valor
+        ? valor
+        : "nexuscol-sandbox-secret-2026";
 
-    public static string CalcularFirma(string referenciaTransaccion, string estado)
+    public string CalcularFirma(string referenciaTransaccion, string estado)
     {
         var clave = Encoding.UTF8.GetBytes(SecretoCompartidoSimulado);
         var mensaje = Encoding.UTF8.GetBytes($"{referenciaTransaccion}|{estado.ToUpperInvariant()}");
@@ -144,7 +151,15 @@ public class PagoService(ApplicationDbContext db) : IPagoService
             return Result.Fallo("Referencia de transacción no encontrada.");
 
         var firmaEsperada = CalcularFirma(payload.ReferenciaTransaccion, payload.Estado);
-        if (!string.Equals(firmaEsperada, payload.Firma, StringComparison.OrdinalIgnoreCase))
+
+        // Comparación en tiempo constante: evita que un atacante infiera la firma válida
+        // midiendo cuánto tarda la respuesta según hasta qué carácter coincide.
+        var firmaEsperadaBytes = Encoding.UTF8.GetBytes(firmaEsperada);
+        var firmaRecibidaBytes = Encoding.UTF8.GetBytes((payload.Firma ?? string.Empty).ToUpperInvariant());
+        var firmaValida = firmaEsperadaBytes.Length == firmaRecibidaBytes.Length
+            && CryptographicOperations.FixedTimeEquals(firmaEsperadaBytes, firmaRecibidaBytes);
+
+        if (!firmaValida)
             return Result.Fallo("La firma del webhook no es válida. Notificación descartada por seguridad.");
 
         pago.PayloadWebhook = System.Text.Json.JsonSerializer.Serialize(payload);

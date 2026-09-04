@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using NexusCol.Domain.Entities;
 using NexusCol.Domain.Enums;
 using NexusCol.Infrastructure.Identity;
@@ -10,6 +11,10 @@ namespace NexusCol.Tests.Integration;
 
 public class PagoServiceIntegrationTests(PostgresContainerFixture fixture) : IClassFixture<PostgresContainerFixture>
 {
+    // Config vacía: PagoService cae al secreto de sandbox por defecto cuando no hay
+    // "Pagos:SecretoWebhookSandbox" configurado, que es suficiente para estas pruebas.
+    private static readonly IConfiguration Configuracion = new ConfigurationBuilder().Build();
+
     private static async Task<(Tenant tenant, ServicioReservable servicio, ApplicationUser paciente)> SembrarNegocioAsync(
         ApplicationDbContext db, decimal precioServicio = 100_000m, decimal ivaPorcentaje = 19m)
     {
@@ -66,7 +71,7 @@ public class PagoServiceIntegrationTests(PostgresContainerFixture fixture) : ICl
         db.Reservas.Add(reserva);
         await db.SaveChangesAsync();
 
-        var pagoService = new PagoService(db);
+        var pagoService = new PagoService(db, Configuracion);
         var resumen = await pagoService.CalcularResumenAsync(tenant.Id, reserva.Id, propinaMonto: 0);
 
         Assert.True(resumen.EsExitoso);
@@ -93,7 +98,7 @@ public class PagoServiceIntegrationTests(PostgresContainerFixture fixture) : ICl
         db.Reservas.Add(reserva);
         await db.SaveChangesAsync();
 
-        var pagoService = new PagoService(db);
+        var pagoService = new PagoService(db, Configuracion);
         var resumen = await pagoService.CalcularResumenAsync(tenant.Id, reserva.Id, propinaMonto: 0);
 
         Assert.True(resumen.EsExitoso);
@@ -120,7 +125,7 @@ public class PagoServiceIntegrationTests(PostgresContainerFixture fixture) : ICl
         db.Reservas.Add(reserva);
         await db.SaveChangesAsync();
 
-        var pagoService = new PagoService(db);
+        var pagoService = new PagoService(db, Configuracion);
         var resumen = await pagoService.CalcularResumenAsync(tenant.Id, reserva.Id, propinaMonto: 0);
 
         Assert.True(resumen.EsExitoso);
@@ -145,7 +150,7 @@ public class PagoServiceIntegrationTests(PostgresContainerFixture fixture) : ICl
         db.Reservas.Add(reserva);
         await db.SaveChangesAsync();
 
-        var pagoService = new PagoService(db);
+        var pagoService = new PagoService(db, Configuracion);
         var resumen = await pagoService.CalcularResumenAsync(tenant.Id, reserva.Id, propinaMonto: 0);
 
         Assert.True(resumen.EsExitoso);

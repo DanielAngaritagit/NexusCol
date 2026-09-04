@@ -16,4 +16,7 @@ public interface IPagoService
     /// referencia de transacción (única globalmente), ignorando el filtro multi-tenant de la petición.
     /// </summary>
     Task<Result> ProcesarWebhookAsync(WebhookPasarelaPayload payload, CancellationToken ct = default);
+
+    /// <summary>Calcula la firma HMAC simulada de un webhook de pasarela, para el simulador de sandbox.</summary>
+    string CalcularFirma(string referenciaTransaccion, string estado);
 }

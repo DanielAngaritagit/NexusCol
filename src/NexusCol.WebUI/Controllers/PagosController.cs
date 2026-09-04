@@ -7,7 +7,6 @@ using NexusCol.Application.Interfaces;
 using NexusCol.Domain.Common;
 using NexusCol.Domain.Enums;
 using NexusCol.Infrastructure.Persistence;
-using NexusCol.Infrastructure.Services;
 
 namespace NexusCol.WebUI.Controllers;
 
@@ -73,8 +72,8 @@ public class PagosController(
             .SingleOrDefaultAsync(p => p.Id == pagoId && p.TenantId == TenantId);
         if (pago is null) return NotFound();
 
-        ViewBag.FirmaAprobada = PagoService.CalcularFirma(pago.ReferenciaTransaccion, "APROBADA");
-        ViewBag.FirmaRechazada = PagoService.CalcularFirma(pago.ReferenciaTransaccion, "RECHAZADA");
+        ViewBag.FirmaAprobada = pagoService.CalcularFirma(pago.ReferenciaTransaccion, "APROBADA");
+        ViewBag.FirmaRechazada = pagoService.CalcularFirma(pago.ReferenciaTransaccion, "RECHAZADA");
         return View(pago);
     }
 

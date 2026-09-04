@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using NexusCol.WebUI.Models;
 using NexusCol.WebUI.Services;
 
 namespace NexusCol.WebUI.Controllers;
 
 [AutoValidateAntiforgeryToken]
+[EnableRateLimiting("chat")]
 [Route("api/chat")]
 public class ChatController(ChatAssistantService chatAssistantService) : Controller
 {

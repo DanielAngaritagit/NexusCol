@@ -1,6 +1,7 @@
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using NexusCol.Application.Interfaces;
 using NexusCol.Infrastructure;
 using NexusCol.Infrastructure.Identity;
@@ -8,6 +9,7 @@ using NexusCol.Infrastructure.Persistence;
 using NexusCol.WebUI.Filters;
 using NexusCol.WebUI.Services;
 using QuestPDF.Infrastructure;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,26 @@ builder.Services.AddScoped<ChatAssistantService>();
 // en vez del campo oculto que usa el binding por defecto — igual criterio que en ecommerce-b2c.
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 
+// Limita el chat a la IA para que un mismo cliente no pueda saturar la API de Anthropic
+// (y su costo) ni usar el endpoint como vector de denegación de servicio.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("chat", httpContext =>
+    {
+        var clave = httpContext.User.Identity?.IsAuthenticated == true
+            ? httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonimo"
+            : httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
+
+        return RateLimitPartition.GetFixedWindowLimiter(clave, _ => new FixedWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromMinutes(1),
+            PermitLimit = 10,
+            QueueLimit = 0,
+        });
+    });
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -86,6 +108,7 @@ app.Use(async (context, next) =>
 });
 
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Panel de monitoreo de jobs (incluye el de recordatorios) — restringido a Admin/SuperAdmin, ver HangfireAuthorizationFilter.
 app.UseHangfireDashboard("/hangfire", new DashboardOptions

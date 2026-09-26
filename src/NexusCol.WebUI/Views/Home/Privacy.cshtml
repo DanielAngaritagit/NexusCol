@@ -4,28 +4,182 @@
 
 <div class="card">
     <div class="card-body p-4">
-        <h1 class="h3 mb-3">Política de tratamiento de datos personales</h1>
-        <p class="text-nexus-muted">Versión 1.0 — vigente desde el registro en la plataforma.</p>
+        <h1 class="h3 mb-1">Política de tratamiento de datos personales</h1>
+        <p class="text-nexus-muted">NexusCol — Versión 1.0. Última actualización: @DateTime.Now.Year.</p>
+
+        <div class="alert alert-warning small">
+            <strong>Nota para quien complete este documento:</strong> los datos entre corchetes
+            (<code>[RAZÓN SOCIAL]</code>, <code>[NIT]</code>, <code>[CIUDAD]</code>, <code>[CORREO DE CONTACTO]</code>)
+            son marcadores de posición para cuando NexusCol opere como un producto/empresa real, y deben
+            completarse antes de publicar esta política en producción.
+        </div>
 
         <p>
-            En cumplimiento de la <strong>Ley 1581 de 2012</strong> y el Decreto 1377 de 2013 sobre protección de datos
-            personales (Habeas Data) en Colombia, NexusCol y los negocios que operan sobre la plataforma informan que
-            los datos personales suministrados (nombre, documento de identidad, correo electrónico, teléfono e
-            información de la reserva) serán tratados con las siguientes finalidades:
+            En cumplimiento de la <strong>Ley 1581 de 2012</strong> y su decreto reglamentario (hoy compilado en el
+            <strong>Decreto Único Reglamentario 1074 de 2015</strong>, Título 2, Capítulo 25) sobre protección de
+            datos personales en Colombia (<em>Habeas Data</em>), se informa la presente política.
+        </p>
+
+        <h2 class="h5 mt-4">1. Un modelo de dos roles: NexusCol (plataforma) y cada negocio (tenant)</h2>
+        <p>
+            NexusCol es un <strong>software como servicio (SaaS) multi-tenant</strong>: distintas clínicas,
+            consultorios o negocios independientes ("<strong>tenants</strong>") se registran en la plataforma para
+            gestionar sus propias citas, pacientes y clientes. Esto tiene una consecuencia legal directa según el
+            artículo 3 de la Ley 1581 de 2012:
         </p>
         <ul>
-            <li>Gestionar el agendamiento, confirmación y recordatorio de citas/reservas.</li>
-            <li>Procesar pagos asociados a los servicios reservados.</li>
-            <li>Generar reportes internos de operación para el negocio (tenant) correspondiente.</li>
-            <li>Dar cumplimiento a obligaciones legales y tributarias aplicables.</li>
+            <li>
+                <strong>[RAZÓN SOCIAL], NIT [NIT]</strong> (la empresa que opera NexusCol) actúa como
+                <strong>Encargada del Tratamiento</strong>: procesa los datos personales por cuenta de cada tenant,
+                siguiendo sus instrucciones, y nunca decide por su cuenta el uso de esos datos con fines distintos
+                a prestar el servicio.
+            </li>
+            <li>
+                <strong>Cada tenant</strong> (la clínica, consultorio o negocio registrado) es el
+                <strong>Responsable del Tratamiento</strong> de los datos de sus propios pacientes o clientes:
+                decide qué información recolecta, para qué la usa, y es quien debe obtener la autorización de sus
+                pacientes y atender sus solicitudes de Habeas Data.
+            </li>
         </ul>
         <p>
-            El titular de los datos puede ejercer sus derechos de acceso, actualización, rectificación y supresión en
-            cualquier momento, contactando directamente al negocio donde realizó su registro.
+            En la práctica, esto significa que si usted es paciente o cliente de un negocio que usa NexusCol, debe
+            dirigir sus solicitudes sobre sus propios datos <strong>primero al negocio donde fue atendido</strong>
+            (su Responsable). Si ese negocio no atiende la solicitud dentro de los plazos de ley, NexusCol, como
+            Encargada, colaborará para dar trámite a la solicitud.
         </p>
-        <p class="mb-0">
-            Cada vez que un usuario acepta o rechaza esta política, NexusCol registra un log de auditoría con la
+
+        <h2 class="h5 mt-4">2. Datos personales que se recolectan</h2>
+        <ul>
+            <li><strong>Datos de identificación y contacto:</strong> nombre, tipo y número de documento, correo electrónico, teléfono.</li>
+            <li><strong>Datos de la reserva:</strong> servicio agendado, fecha, hora, estado de la cita, historial de asistencia.</li>
+            <li><strong>Datos de pago</strong> asociados a la cita o servicio prestado.</li>
+            <li><strong>Datos de aseguradora/EPS</strong>, cuando el negocio ofrece cobertura por convenio con una aseguradora.</li>
+            <li>
+                <strong>Datos sensibles de salud</strong> (notas clínicas, diagnósticos, historia clínica básica),
+                <u>únicamente cuando el negocio registrado es un prestador de servicios de salud</u> y el paciente
+                ha otorgado su autorización específica para ello (ver sección 3).
+            </li>
+        </ul>
+
+        <h2 class="h5 mt-4">3. Tratamiento de datos sensibles de salud</h2>
+        <p>
+            Conforme al <strong>artículo 6 de la Ley 1581 de 2012</strong>, los datos de salud son
+            <strong>datos sensibles</strong>: su tratamiento está prohibido salvo que el titular otorgue su
+            <strong>autorización previa, expresa e informada</strong> — nunca puede presumirse ni deducirse del
+            simple hecho de agendar una cita. Adicionalmente, la historia clínica que un negocio de salud registre
+            en NexusCol se maneja conforme a la <strong>Resolución 1995 de 1999</strong> del Ministerio de Salud
+            (que regula el manejo de la historia clínica) y la reserva profesional que exige la
+            <strong>Ley 23 de 1981</strong> (Código de Ética Médica). El acceso a esta información dentro de la
+            plataforma está restringido al personal autorizado del negocio correspondiente (roles de operador o
+            administrador de ese tenant) y <strong>nunca es utilizada por el asistente virtual con inteligencia
+            artificial</strong> de la plataforma, que solo responde con información general de servicios,
+            horarios y disponibilidad.
+        </p>
+
+        <h2 class="h5 mt-4">4. Finalidades del tratamiento</h2>
+        <ul>
+            <li>Gestionar el agendamiento, confirmación, reprogramación y cancelación de citas.</li>
+            <li>Enviar recordatorios automáticos por correo electrónico, SMS o WhatsApp.</li>
+            <li>Procesar los pagos asociados a los servicios reservados.</li>
+            <li>Registrar la historia clínica básica, cuando el negocio es un prestador de salud y el paciente lo autorizó.</li>
+            <li>Verificar la cobertura del paciente ante la aseguradora o EPS asociada, cuando aplique.</li>
+            <li>Generar reportes internos de operación para el negocio (tenant) correspondiente.</li>
+            <li>Dar cumplimiento a obligaciones legales, tributarias y, cuando aplique, propias del sector salud.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">5. Derechos del titular</h2>
+        <p>Conforme al artículo 8 de la Ley 1581 de 2012, todo titular puede:</p>
+        <ul>
+            <li>Conocer, actualizar y rectificar sus datos personales.</li>
+            <li>Solicitar prueba de la autorización otorgada.</li>
+            <li>Ser informado sobre el uso dado a sus datos.</li>
+            <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC).</li>
+            <li>Revocar la autorización y/o solicitar la supresión del dato, salvo que exista un deber legal de conservarlo (por ejemplo, los términos mínimos de conservación de la historia clínica).</li>
+            <li>Acceder de forma gratuita a sus datos.</li>
+        </ul>
+        <p>
+            Las solicitudes se dirigen al negocio (tenant) donde el titular fue atendido. Si necesita ayuda para
+            identificar el canal de contacto de ese negocio, o el negocio no responde, puede escribir a
+            <strong>[CORREO DE CONTACTO DE NEXUSCOL]</strong>. Los plazos de respuesta son los mismos que exige la
+            ley: diez (10) días hábiles para consultas y quince (15) días hábiles para reclamos, cada uno
+            prorrogable conforme al artículo 14 de la Ley 1581 de 2012.
+        </p>
+
+        <h2 class="h5 mt-4">6. Sub-encargados del tratamiento</h2>
+        <p>Para prestar el servicio técnico, NexusCol se apoya en los siguientes sub-encargados:</p>
+        <ul>
+            <li><strong>Twilio</strong> — envío de recordatorios por SMS y WhatsApp.</li>
+            <li><strong>Proveedor de correo electrónico (SMTP)</strong> — envío de notificaciones y recordatorios.</li>
+            <li><strong>Anthropic</strong> — modelo de inteligencia artificial del asistente virtual (sin acceso a historias clínicas ni datos de pacientes).</li>
+            <li><strong>Proveedor de infraestructura en la nube</strong> (hosting y base de datos).</li>
+        </ul>
+        <p>
+            Cuando alguno de estos proveedores procese datos fuera de Colombia, la transferencia se sujeta al
+            artículo 26 de la Ley 1581 de 2012 (país con nivel adecuado de protección o garantías contractuales
+            equivalentes).
+        </p>
+
+        <h2 class="h5 mt-4">7. Registro de auditoría del consentimiento</h2>
+        <p>
+            Cada vez que un titular acepta o rechaza esta política, NexusCol registra un log de auditoría con la
             fecha, la dirección IP y el navegador utilizado, como evidencia del consentimiento informado.
+        </p>
+
+        <h2 class="h5 mt-4">8. Modelo de aviso de privacidad para pacientes (uso de cada tenant)</h2>
+        <p>
+            Como Responsable del Tratamiento de sus propios pacientes, cada negocio de salud registrado en
+            NexusCol debe contar con su propio aviso de privacidad y su propio formato de autorización para el
+            tratamiento de datos sensibles de salud, adaptado a su actividad. NexusCol pone a disposición de cada
+            tenant un modelo base de autorización que puede personalizar con su razón social, para cumplir con
+            este deber sin partir de cero.
+        </p>
+
+        <h2 class="h5 mt-4">9. Cumplimiento internacional (si NexusCol llega a operar fuera de Colombia)</h2>
+        <p>
+            NexusCol se rige hoy por la ley colombiana. Si la plataforma se vende a negocios ubicados en otros
+            países, el criterio determinante para saber qué ley adicional aplica es <strong>dónde está ubicado el
+            paciente o el negocio (tenant)</strong>, no dónde está NexusCol. Al tratarse de una plataforma que
+            maneja datos de salud, esto es especialmente relevante:
+        </p>
+        <ul>
+            <li>
+                <strong>HIPAA (Health Insurance Portability and Accountability Act — Estados Unidos):</strong> si
+                algún negocio (tenant) de salud ubicado en Estados Unidos usa NexusCol, este pasaría a operar como
+                "socio comercial" (<em>Business Associate</em>) de ese negocio, lo que exige firmar un
+                <strong>Acuerdo de Asociado Comercial (BAA)</strong>, cumplir la Regla de Seguridad de HIPAA
+                (controles técnicos y físicos específicos) y notificar cualquier violación de datos dentro de un
+                plazo máximo de 60 días.
+            </li>
+            <li>
+                <strong>Reglamento General de Protección de Datos (RGPD/GDPR — Unión Europea):</strong> aplica de
+                forma extraterritorial (artículo 3) si se atiende a personas en la UE; los datos de salud son
+                "categoría especial" bajo el artículo 9 del RGPD, con exigencias de consentimiento explícito
+                equivalentes a las de la Ley 1581 colombiana, más notificación de incidentes en 72 horas.
+            </li>
+            <li>
+                <strong>Ley General de Protección de Datos (LGPD — Brasil, Ley 13.709/2018):</strong> también
+                clasifica los datos de salud como "dado sensível" con exigencias similares; es la norma más
+                probable a considerar en una expansión hacia Latinoamérica.
+            </li>
+            <li>
+                <strong>CCPA/CPRA y CMIA (California, Estados Unidos):</strong> California, además de su ley
+                general de privacidad, tiene una ley específica para información médica confidencial
+                (<em>Confidentiality of Medical Information Act</em>) con exigencias más estrictas que la CCPA
+                general.
+            </li>
+        </ul>
+        <p>
+            Mientras NexusCol no se ofrezca a negocios o pacientes ubicados en esas jurisdicciones, estas normas no
+            resultan aplicables. Antes de firmar el primer cliente fuera de Colombia, se revisará esta política —y,
+            si aplica, se firmará el acuerdo correspondiente (por ejemplo, un BAA)— para incorporar las
+            obligaciones adicionales de ese país.
+        </p>
+
+        <h2 class="h5 mt-4">10. Vigencia y autoridad de control</h2>
+        <p class="mb-0">
+            Esta política rige desde su publicación. El titular puede acudir a la
+            <strong>Superintendencia de Industria y Comercio (SIC)</strong> si considera vulnerados sus derechos de
+            Habeas Data y su solicitud no fue atendida conforme a lo aquí descrito.
         </p>
     </div>
 </div>

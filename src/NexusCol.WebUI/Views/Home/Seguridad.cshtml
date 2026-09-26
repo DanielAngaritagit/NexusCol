@@ -1,0 +1,92 @@
+@{
+    ViewData["Title"] = "Política de Seguridad de la Información";
+}
+
+<div class="card">
+    <div class="card-body p-4">
+        <h1 class="h3 mb-1">Política de Seguridad de la Información</h1>
+        <p class="text-nexus-muted">NexusCol — Versión 1.0. Última actualización: @DateTime.Now.Year.</p>
+
+        <p>
+            Dado que NexusCol procesa datos de salud (un dato sensible según el artículo 6 de la Ley 1581 de 2012)
+            por cuenta de múltiples negocios independientes, esta política describe las medidas técnicas y
+            organizativas reforzadas que se aplican para proteger esa información, en desarrollo del deber de
+            seguridad del artículo 4, literal g) y el artículo 17, literal d) de dicha ley. El acceso no autorizado
+            a este sistema puede constituir un delito conforme a la <strong>Ley 1273 de 2009</strong>
+            ("Ley de Delitos Informáticos").
+        </p>
+
+        <h2 class="h5 mt-4">1. Aislamiento entre negocios (multi-tenant)</h2>
+        <p>
+            Cada negocio (tenant) solo puede ver y operar sobre sus propios pacientes, citas, historias clínicas y
+            reportes. Este aislamiento se aplica a nivel de base de datos mediante filtros automáticos por tenant
+            en cada consulta, de modo que ningún negocio puede acceder, ni por error ni por diseño, a los datos de
+            otro negocio registrado en la misma plataforma.
+        </p>
+
+        <h2 class="h5 mt-4">2. Medidas técnicas</h2>
+        <ul>
+            <li><strong>Cifrado en tránsito:</strong> toda comunicación entre el navegador y el servidor viaja bajo HTTPS/TLS.</li>
+            <li><strong>Contraseñas:</strong> almacenadas con el algoritmo de hash de ASP.NET Core Identity (PBKDF2 con salteo aleatorio), nunca en texto plano.</li>
+            <li><strong>Bloqueo por intentos fallidos</strong> de inicio de sesión, para dificultar ataques de fuerza bruta.</li>
+            <li><strong>Cookies de sesión</strong> con atributos <code>HttpOnly</code> y <code>SameSite</code>.</li>
+            <li><strong>Protección CSRF</strong> en todo formulario o solicitud que modifica datos.</li>
+            <li><strong>Verificación de firmas en tiempo constante</strong> para las confirmaciones de pago, resistente a ataques de temporización.</li>
+            <li><strong>Límite de solicitudes (rate limiting)</strong> en el asistente de inteligencia artificial.</li>
+            <li>
+                <strong>Acceso restringido a historias clínicas:</strong> solo los roles de operador (personal
+                médico/asistencial) y administrador del tenant correspondiente pueden consultarlas; el asistente
+                virtual con IA nunca tiene acceso a esta información.
+            </li>
+            <li><strong>Panel de monitoreo de tareas en segundo plano</strong> (recordatorios, reportes) restringido exclusivamente a roles de administración.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">3. Medidas organizativas</h2>
+        <ul>
+            <li>Separación estricta de roles: Cliente/Paciente, Operador, Administrador del tenant y Super Administrador de la plataforma, cada uno con permisos distintos.</li>
+            <li>Principio de mínimo privilegio: cada rol accede solo a la información necesaria para su función.</li>
+            <li>Revisión periódica de dependencias y componentes de software para corregir vulnerabilidades conocidas.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">4. Gestión de incidentes de seguridad</h2>
+        <p>
+            Ante una vulneración de la seguridad de los datos (acceso, uso o divulgación no autorizados), NexusCol
+            notificará a los negocios (tenants) afectados, quienes a su vez deberán informar a sus pacientes o
+            clientes cuando corresponda. Los incidentes de gravedad se reportarán a la Superintendencia de
+            Industria y Comercio a través del Registro Nacional de Bases de Datos (RNBD), conforme al artículo 17,
+            literal n) de la Ley 1581 de 2012.
+        </p>
+
+        <h2 class="h5 mt-4">5. Retención y eliminación</h2>
+        <p>
+            La historia clínica se conserva por el término mínimo que exige la normativa del sector salud vigente
+            al momento de la atención. Los demás datos se conservan mientras exista una relación contractual
+            activa con el negocio (tenant) o una obligación legal que lo justifique, y se eliminan de forma segura
+            una vez vencido ese término.
+        </p>
+
+        <h2 class="h5 mt-4">6. Reporte de vulnerabilidades</h2>
+        <p>
+            Si identifica una posible vulnerabilidad de seguridad en la plataforma, repórtela de forma responsable
+            a <strong>[CORREO DE CONTACTO DE SEGURIDAD]</strong>, sin explotarla ni acceder a datos que no le
+            pertenecen.
+        </p>
+
+        <h2 class="h5 mt-4">7. Estándares internacionales de referencia (para cuando la plataforma escale)</h2>
+        <p>
+            Al ser un software que maneja datos de salud, es muy probable que un cliente empresarial —sobre todo
+            en Estados Unidos— exija que NexusCol cumpla marcos de seguridad reconocidos internacionalmente antes
+            de contratarlo. Los más relevantes para la hoja de ruta de seguridad son:
+        </p>
+        <ul>
+            <li><strong>HITRUST CSF</strong> — marco de seguridad específico para el sector salud, muy exigido en contratos de software de salud en Estados Unidos.</li>
+            <li><strong>SOC 2 Type II</strong> — auditoría de controles de seguridad, disponibilidad y confidencialidad sostenidos en el tiempo; requisito habitual de compra en SaaS empresarial.</li>
+            <li><strong>ISO/IEC 27001</strong> — norma internacional para sistemas de gestión de seguridad de la información.</li>
+            <li><strong>NIST Cybersecurity Framework</strong> — marco de referencia para la gestión del riesgo de ciberseguridad, usado también como base de la Regla de Seguridad de HIPAA.</li>
+        </ul>
+        <p class="mb-0">
+            Esto no implica que NexusCol esté certificado hoy en alguno de estos estándares; se listan como
+            referencia para priorizar controles a medida que la plataforma se venda a clientes fuera de Colombia.
+        </p>
+    </div>
+</div>

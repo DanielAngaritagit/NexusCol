@@ -41,10 +41,10 @@ builder.Services
     .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
 
-// Login con Google/Microsoft: cada proveedor se activa solo si tiene credenciales configuradas
-// (user-secrets o variables de entorno), así la app sigue arrancando sin ellas.
+// Login con Google/Microsoft: cada proveedor se activa solo si tiene ClientId Y ClientSecret configurados
+// (con uno solo, el handler falla al validar sus opciones y tumba TODAS las páginas con 500).
 var autenticacion = builder.Services.AddAuthentication();
-if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Google:ClientId"]))
+if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Google:ClientId"]) && !string.IsNullOrEmpty(builder.Configuration["Authentication:Google:ClientSecret"]))
 {
     autenticacion.AddGoogle(options =>
     {
@@ -52,7 +52,7 @@ if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Google:ClientId"
         options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
     });
 }
-if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Microsoft:ClientId"]))
+if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Microsoft:ClientId"]) && !string.IsNullOrEmpty(builder.Configuration["Authentication:Microsoft:ClientSecret"]))
 {
     autenticacion.AddMicrosoftAccount(options =>
     {

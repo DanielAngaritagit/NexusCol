@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -186,6 +188,67 @@ public class AccountController(
     [HttpGet]
     [AllowAnonymous]
     public IActionResult ResetPasswordConfirmation() => View();
+
+    /// <summary>Manda al usuario a la pantalla de Google/Microsoft; al volver cae en LoginExternoRetorno.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> LoginExterno(string proveedor, string? returnUrl = null)
+    {
+        var esquemas = await signInManager.GetExternalAuthenticationSchemesAsync();
+        if (!esquemas.Any(e => e.Name == proveedor))
+            return RedirectToAction(nameof(Login), new { returnUrl });
+
+        var urlRetorno = Url.Action(nameof(LoginExternoRetorno), new { returnUrl });
+        var propiedades = signInManager.ConfigureExternalAuthenticationProperties(proveedor, urlRetorno);
+        return Challenge(propiedades, proveedor);
+    }
+
+    /// <summary>
+    /// Solo da acceso a cuentas que ya existen: el registro exige tenant, documento validado y aceptación de
+    /// Habeas Data, cosas que Google/Microsoft no entregan. La primera vez vincula el proveedor a la cuenta
+    /// con el mismo correo — seguro porque ambos entregan solo correos verificados (Microsoft limitado a
+    /// cuentas personales, ver Program.cs).
+    /// </summary>
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> LoginExternoRetorno(string? returnUrl = null, string? remoteError = null)
+    {
+        var info = remoteError is null ? await signInManager.GetExternalLoginInfoAsync() : null;
+        if (info is null)
+            return ErrorLoginExterno("No pudimos iniciar sesión con ese proveedor. Intenta de nuevo.", returnUrl);
+
+        var resultado = await signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+        if (resultado.Succeeded)
+        {
+            logger.LogInformation("Usuario inició sesión con {Proveedor}.", info.LoginProvider);
+            return RedirectDespuesDeLogin(returnUrl);
+        }
+        if (resultado.IsLockedOut)
+            return ErrorLoginExterno("Tu cuenta fue bloqueada temporalmente por varios intentos fallidos. Intenta de nuevo más tarde.", returnUrl);
+
+        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
+        var usuario = string.IsNullOrEmpty(email) ? null : await userManager.FindByEmailAsync(email);
+        if (usuario is null)
+            return ErrorLoginExterno($"No hay una cuenta de NexusCol con el correo de tu cuenta de {info.ProviderDisplayName}. Regístrate primero o pide acceso a tu institución.", returnUrl);
+        if (await userManager.IsLockedOutAsync(usuario))
+            return ErrorLoginExterno("Tu cuenta fue bloqueada temporalmente por varios intentos fallidos. Intenta de nuevo más tarde.", returnUrl);
+
+        var vinculado = await userManager.AddLoginAsync(usuario, info);
+        if (!vinculado.Succeeded)
+            return ErrorLoginExterno("No pudimos vincular tu cuenta. Intenta de nuevo.", returnUrl);
+
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        await signInManager.SignInAsync(usuario, isPersistent: false, info.LoginProvider);
+        logger.LogInformation("Usuario {Email} vinculó e inició sesión con {Proveedor}.", email, info.LoginProvider);
+        return RedirectDespuesDeLogin(returnUrl);
+    }
+
+    private ViewResult ErrorLoginExterno(string mensaje, string? returnUrl)
+    {
+        ModelState.AddModelError(string.Empty, mensaje);
+        return View(nameof(Login), new LoginViewModel { ReturnUrl = returnUrl });
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]

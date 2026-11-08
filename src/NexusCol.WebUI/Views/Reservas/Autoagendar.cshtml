@@ -1,0 +1,260 @@
+@using NexusCol.WebUI.Controllers
+@model List<ServicioReservable>
+@{
+    var tenant = (Tenant)ViewBag.Tenant;
+    var sesion = (SesionAutoagenda)ViewBag.Sesion;
+    var servicioInicial = (Guid?)ViewBag.ServicioIdInicial;
+    var fechaMinima = ((DateOnly)ViewBag.FechaMinima).ToString("yyyy-MM-dd");
+    var fechaMaxima = ((DateOnly)ViewBag.FechaMaxima).ToString("yyyy-MM-dd");
+    var fechaInicial = ((DateOnly)ViewBag.FechaInicial).ToString("yyyy-MM-dd");
+    var cultura = new System.Globalization.CultureInfo("es-CO");
+    ViewData["Title"] = $"Agendar cita — {tenant.Nombre}";
+}
+
+<nav aria-label="Ruta" class="small mb-3">
+    <a asp-controller="Reservas" asp-action="Publico" asp-route-tenant="@tenant.Slug" class="text-decoration-none">
+        <i class="bi bi-arrow-left"></i> @tenant.Nombre
+    </a>
+</nav>
+
+<h1 class="h3 fw-bold mb-1">Agenda tu cita</h1>
+<p class="text-nexus-muted mb-4">Elige el servicio, el día y la hora que te queden mejor. Solo ves horarios libres.</p>
+
+@if (sesion == SesionAutoagenda.OtraInstitucion)
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-icon mx-auto"><i class="bi bi-person-exclamation"></i></div>
+            <p class="mb-1 mt-2 fw-semibold">Tu sesión es de otra institución</p>
+            <p class="text-nexus-muted small mb-3">Para agendar en @tenant.Nombre, cierra sesión y entra (o regístrate) como paciente de esta institución.</p>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-primary">Cerrar sesión</button>
+            </form>
+        </div>
+    </div>
+}
+else if (!Model.Any())
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-icon mx-auto"><i class="bi bi-calendar-x"></i></div>
+            <p class="text-nexus-muted mb-1 mt-2">Por ahora no hay servicios disponibles para agendar en línea.</p>
+            @if (!string.IsNullOrWhiteSpace(tenant.TelefonoContacto))
+            {
+                <p class="text-nexus-muted small mb-0">Comunícate al @tenant.TelefonoContacto.</p>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card mb-3" aria-labelledby="paso-servicio">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="step-circle step-circle-sm">1</span>
+                        <h2 class="h6 mb-0" id="paso-servicio">Servicio</h2>
+                    </div>
+                    <div class="row g-3" role="radiogroup" aria-labelledby="paso-servicio">
+                        @foreach (var servicio in Model)
+                        {
+                            var activo = servicioInicial == servicio.Id;
+                            <div class="col-sm-6">
+                                <button type="button" class="autoagenda-servicio @(activo ? "seleccionado" : "")" role="radio" aria-checked="@(activo ? "true" : "false")"
+                                        data-servicio-id="@servicio.Id" data-nombre="@servicio.Nombre"
+                                        data-precio="@servicio.Precio.ToString("C0", cultura)" data-duracion="@servicio.DuracionMinutos">
+                                    <span class="d-block fw-semibold mb-1">@servicio.Nombre</span>
+                                    @if (!string.IsNullOrWhiteSpace(servicio.Descripcion))
+                                    {
+                                        <span class="d-block text-nexus-muted small mb-2">@servicio.Descripcion</span>
+                                    }
+                                    <span class="d-flex justify-content-between align-items-center small">
+                                        <span class="fw-semibold">@servicio.Precio.ToString("C0", cultura)</span>
+                                        <span class="badge bg-light text-dark border"><i class="bi bi-clock me-1"></i>@servicio.DuracionMinutos min</span>
+                                    </span>
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="paso-fecha">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="step-circle step-circle-sm">2</span>
+                        <h2 class="h6 mb-0" id="paso-fecha">Día y hora</h2>
+                    </div>
+                    <div class="mb-3" style="max-width: 240px;">
+                        <label for="autoagenda-fecha" class="form-label small">Día</label>
+                        <input type="date" id="autoagenda-fecha" class="form-control" min="@fechaMinima" max="@fechaMaxima" value="@fechaInicial" />
+                    </div>
+                    <p class="form-label small mb-2" id="etiqueta-horas">Hora</p>
+                    <div id="autoagenda-horarios" class="autoagenda-horarios" role="radiogroup" aria-labelledby="etiqueta-horas" aria-live="polite">
+                        <p class="text-nexus-muted small mb-0">Elige primero un servicio.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <aside class="card autoagenda-resumen" aria-labelledby="paso-confirmar">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="step-circle step-circle-sm">3</span>
+                        <h2 class="h6 mb-0" id="paso-confirmar">Confirma tu cita</h2>
+                    </div>
+                    <dl class="autoagenda-dl mb-3">
+                        <dt>Servicio</dt><dd id="resumen-servicio">—</dd>
+                        <dt>Fecha</dt><dd id="resumen-fecha">—</dd>
+                        <dt>Hora</dt><dd id="resumen-hora">—</dd>
+                        <dt>Valor</dt><dd id="resumen-precio">—</dd>
+                    </dl>
+
+                    @if (sesion == SesionAutoagenda.Paciente)
+                    {
+                        <form asp-controller="Reservas" asp-action="ConfirmarAutoagendamiento" asp-route-tenant="@tenant.Slug" method="post" id="form-autoagenda">
+                            <input type="hidden" name="servicioId" id="input-servicio" />
+                            <input type="hidden" name="fechaInicioEpochMs" id="input-epoch" />
+                            <label for="input-notas" class="form-label small">¿Algo que debamos saber? <span class="text-nexus-muted">(opcional)</span></label>
+                            <textarea name="notas" id="input-notas" class="form-control mb-3" rows="2" maxlength="500" placeholder="Ej.: es mi primera consulta"></textarea>
+                            <button type="submit" class="btn btn-primary w-100 btn-lg" id="btn-confirmar" disabled>Confirmar cita</button>
+                        </form>
+                        <p class="text-nexus-muted small mt-2 mb-0">Te llegará la confirmación por correo y un recordatorio antes de la cita.</p>
+                    }
+                    else if (sesion == SesionAutoagenda.Personal)
+                    {
+                        <div class="alert alert-info small mb-0">
+                            Estás con una cuenta del personal. Para agendar a un paciente usa
+                            <a href="@Url.RouteUrl("default", new { controller = "Reservas", action = "Agendar" })">Agendar cita</a>.
+                        </div>
+                    }
+                    else
+                    {
+                        <div id="autoagenda-login" class="d-grid gap-2">
+                            <p class="small mb-1">Para confirmar, entra con tu cuenta de paciente. Lo que elegiste se mantiene.</p>
+                            <a class="btn btn-primary" id="btn-login" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+                            <a class="btn btn-outline-primary" id="btn-registro" asp-controller="Account" asp-action="Registro" asp-route-tenant="@tenant.Slug">Soy nuevo: crear mi cuenta</a>
+                        </div>
+                    }
+                </div>
+            </aside>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+            var slug = @Json.Serialize(tenant.Slug);
+            var servicios = document.querySelectorAll('.autoagenda-servicio');
+            var inputFecha = document.getElementById('autoagenda-fecha');
+            var contHorarios = document.getElementById('autoagenda-horarios');
+            if (!servicios.length || !inputFecha || !contHorarios) return;
+
+            var estado = { servicioId: null, epochMs: null };
+            var formatoFecha = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+            function texto(id, valor) { var el = document.getElementById(id); if (el) el.textContent = valor || '—'; }
+
+            function urlRetorno() {
+                var p = new URLSearchParams();
+                if (estado.servicioId) p.set('servicioId', estado.servicioId);
+                if (inputFecha.value) p.set('fecha', inputFecha.value);
+                return '/reservar/' + encodeURIComponent(slug) + '/Autoagendar' + (p.toString() ? '?' + p.toString() : '');
+            }
+
+            function actualizarResumen() {
+                var srv = document.querySelector('.autoagenda-servicio.seleccionado');
+                texto('resumen-servicio', srv ? srv.dataset.nombre : null);
+                texto('resumen-precio', srv ? srv.dataset.precio : null);
+                if (inputFecha.value) {
+                    var f = formatoFecha.format(new Date(inputFecha.value + 'T00:00:00Z'));
+                    texto('resumen-fecha', f.charAt(0).toUpperCase() + f.slice(1));
+                }
+                var hora = document.querySelector('.autoagenda-hora.seleccionado');
+                texto('resumen-hora', hora ? hora.textContent : null);
+
+                var inServ = document.getElementById('input-servicio');
+                var inEpoch = document.getElementById('input-epoch');
+                var btn = document.getElementById('btn-confirmar');
+                if (inServ) inServ.value = estado.servicioId || '';
+                if (inEpoch) inEpoch.value = estado.epochMs || '';
+                if (btn) btn.disabled = !(estado.servicioId && estado.epochMs);
+
+                // Sin sesión: el login/registro vuelve a esta misma pantalla con servicio y día ya elegidos.
+                var ret = encodeURIComponent(urlRetorno());
+                var lnLogin = document.getElementById('btn-login');
+                var lnReg = document.getElementById('btn-registro');
+                if (lnLogin) lnLogin.href = '/Account/Login?returnUrl=' + ret;
+                if (lnReg) lnReg.href = '/Account/Registro?tenant=' + encodeURIComponent(slug) + '&returnUrl=' + ret;
+            }
+
+            function mensaje(html) { contHorarios.innerHTML = '<p class="text-nexus-muted small mb-0">' + html + '</p>'; }
+
+            async function cargarHorarios() {
+                estado.epochMs = null;
+                actualizarResumen();
+                if (!estado.servicioId) { mensaje('Elige primero un servicio.'); return; }
+                if (!inputFecha.value) { mensaje('Elige un día.'); return; }
+
+                contHorarios.setAttribute('aria-busy', 'true');
+                mensaje('<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Buscando horarios libres...');
+                try {
+                    var resp = await fetch('/reservar/' + encodeURIComponent(slug) + '/HorariosPublicos?servicioId=' + estado.servicioId + '&fecha=' + inputFecha.value,
+                        { headers: { 'Accept': 'application/json' } });
+                    if (resp.status === 429) { mensaje('Demasiadas consultas seguidas. Espera un momento e intenta de nuevo.'); return; }
+                    if (!resp.ok) throw new Error(resp.status);
+                    var horarios = await resp.json();
+                    if (!horarios.length) {
+                        mensaje('No hay horarios libres ese día. Prueba con otra fecha.');
+                        return;
+                    }
+                    contHorarios.innerHTML = '';
+                    horarios.forEach(function (h) {
+                        var b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'autoagenda-hora';
+                        b.setAttribute('role', 'radio');
+                        b.setAttribute('aria-checked', 'false');
+                        b.dataset.epoch = h.epochMs;
+                        b.textContent = h.local;
+                        contHorarios.appendChild(b);
+                    });
+                } catch (e) {
+                    mensaje('No pudimos cargar los horarios. Revisa tu conexión e intenta de nuevo.');
+                } finally {
+                    contHorarios.removeAttribute('aria-busy');
+                }
+            }
+
+            function seleccionarServicio(btn) {
+                servicios.forEach(function (s) { s.classList.remove('seleccionado'); s.setAttribute('aria-checked', 'false'); });
+                btn.classList.add('seleccionado');
+                btn.setAttribute('aria-checked', 'true');
+                estado.servicioId = btn.dataset.servicioId;
+                cargarHorarios();
+            }
+
+            servicios.forEach(function (btn) { btn.addEventListener('click', function () { seleccionarServicio(btn); }); });
+            inputFecha.addEventListener('change', cargarHorarios);
+
+            contHorarios.addEventListener('click', function (e) {
+                var b = e.target.closest('.autoagenda-hora');
+                if (!b) return;
+                contHorarios.querySelectorAll('.autoagenda-hora').forEach(function (x) { x.classList.remove('seleccionado'); x.setAttribute('aria-checked', 'false'); });
+                b.classList.add('seleccionado');
+                b.setAttribute('aria-checked', 'true');
+                estado.epochMs = b.dataset.epoch;
+                actualizarResumen();
+                var resumen = document.querySelector('.autoagenda-resumen');
+                if (resumen && window.innerWidth < 992) resumen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            var preseleccion = document.querySelector('.autoagenda-servicio.seleccionado') || (servicios.length === 1 ? servicios[0] : null);
+            if (preseleccion) seleccionarServicio(preseleccion); else actualizarResumen();
+        })();
+    </script>
+}

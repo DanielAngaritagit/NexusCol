@@ -34,7 +34,7 @@ public class SuperAdminController(ApplicationDbContext db, UserManager<Applicati
     public async Task<IActionResult> CrearTenant(CrearTenantViewModel model)
     {
         if (!ColombianIdValidator.EsValido(TipoDocumento.NIT, model.Nit))
-            ModelState.AddModelError(nameof(model.Nit), "El NIT no es válido (verificá el dígito de verificación).");
+            ModelState.AddModelError(nameof(model.Nit), "El NIT no es válido (verifica el dígito de verificación).");
 
         if (!ColombianIdValidator.EsValido(model.AdminTipoDocumento, model.AdminNumeroDocumento))
             ModelState.AddModelError(nameof(model.AdminNumeroDocumento), "El número de documento no es válido para el tipo seleccionado.");

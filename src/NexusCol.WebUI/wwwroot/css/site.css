@@ -430,3 +430,64 @@ footer a:hover {
     padding: 2rem 1.5rem;
   }
 }
+
+/* ===== Autoagendamiento del paciente ===== */
+.step-circle.step-circle-sm { width: 32px; height: 32px; font-size: 0.9rem; }
+
+.autoagenda-servicio {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1.5px solid var(--nexus-border);
+  border-radius: var(--nexus-radius);
+  padding: 1rem;
+  color: var(--nexus-ink);
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.autoagenda-servicio:hover { border-color: var(--nexus-primary); box-shadow: var(--nexus-shadow-md); transform: translateY(-1px); }
+.autoagenda-servicio:focus-visible { outline: 3px solid var(--nexus-primary-soft); outline-offset: 2px; }
+.autoagenda-servicio.seleccionado {
+  border-color: var(--nexus-primary);
+  background: var(--nexus-primary-light);
+  box-shadow: 0 0 0 1px var(--nexus-primary);
+}
+
+.autoagenda-horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: .5rem; }
+.autoagenda-horarios > p { grid-column: 1 / -1; }
+.autoagenda-horarios[aria-busy="true"] { opacity: .7; }
+.autoagenda-hora {
+  border: 1.5px solid var(--nexus-border);
+  background: #fff;
+  border-radius: var(--nexus-radius-sm);
+  padding: .55rem .25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--nexus-ink);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.autoagenda-hora:hover { border-color: var(--nexus-primary); color: var(--nexus-primary-dark); }
+.autoagenda-hora:focus-visible { outline: 3px solid var(--nexus-primary-soft); outline-offset: 2px; }
+.autoagenda-hora.seleccionado { background: var(--nexus-primary); border-color: var(--nexus-primary); color: #fff; }
+
+@media (min-width: 992px) {
+  .autoagenda-resumen { position: sticky; top: 1rem; }
+}
+.autoagenda-dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 0; }
+.autoagenda-dl dt { font-weight: 500; color: var(--nexus-muted); font-size: .875rem; }
+.autoagenda-dl dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* Portada: especialidades a las que apunta el producto */
+.chip-especialidad {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .5rem 1rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--nexus-border);
+  font-weight: 500;
+  color: var(--nexus-ink);
+}
+.chip-especialidad .bi { color: var(--nexus-primary); }

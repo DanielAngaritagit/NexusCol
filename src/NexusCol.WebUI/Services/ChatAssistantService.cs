@@ -14,8 +14,8 @@ namespace NexusCol.WebUI.Services;
 /// <summary>
 /// Asistente virtual de la institución (Claude + tool use), con acceso SOLO a información general:
 /// servicios ofrecidos, disponibilidad de horarios y datos de contacto. Nunca toca datos de pacientes
-/// ni de citas — el agendamiento en sí lo sigue haciendo el personal, como en el resto del sistema
-/// (ver ReservasController: "el agendamiento lo hace la institución, no el paciente").
+/// ni de citas. El bot nunca agenda: según la institución, remite al paciente a la agenda en línea
+/// (Tenant.PermiteAutoagendamiento) o al personal.
 /// </summary>
 public class ChatAssistantService(
     IOptions<AnthropicSettings> settings,
@@ -30,10 +30,10 @@ public class ChatAssistantService(
     public async Task<string> ObtenerRespuestaAsync(ChatMensajeRequest request, CancellationToken ct = default)
     {
         if (!settings.Value.EstaConfigurado)
-            return "El asistente todavía no está configurado. Mientras tanto, podés llamarnos o escribirnos directamente.";
+            return "El asistente todavía no está configurado. Mientras tanto, puedes llamarnos o escribirnos directamente.";
 
         if (tenantProvider.TenantIdActual is not { } tenantId)
-            return "No pude identificar la institución para responderte. Entrá desde el enlace de reservas de tu clínica/consultorio.";
+            return "No pude identificar la institución para responderte. Entra desde el enlace de reservas de tu clínica/consultorio.";
 
         var tenant = await db.Tenants.SingleAsync(t => t.Id == tenantId, ct);
 
@@ -41,7 +41,7 @@ public class ChatAssistantService(
 
         var messages = ConstruirHistorial(request);
         var tools = ConstruirHerramientas();
-        var systemPrompt = ConstruirSystemPrompt(tenant.Nombre);
+        var systemPrompt = ConstruirSystemPrompt(tenant.Nombre, tenant.PermiteAutoagendamiento);
 
         for (var iteracion = 0; iteracion < MaxIteracionesHerramientas; iteracion++)
         {
@@ -60,7 +60,7 @@ public class ChatAssistantService(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Fallo al llamar a la API de Claude para el asistente virtual.");
-                return "Tuve un problema para responder justo ahora. Probá de nuevo en un momento, o comunicate directamente con nosotros.";
+                return "Tuve un problema para responder justo ahora. Prueba de nuevo en un momento, o comunícate directamente con nosotros.";
             }
 
             if (response.StopReason != "tool_use")
@@ -90,29 +90,45 @@ public class ChatAssistantService(
             messages.Add(new MessageParam { Role = Role.User, Content = toolResults });
         }
 
-        return "Tu pregunta necesita varios pasos y no llegué a resolverla del todo — probá reformularla, o comunicate directamente con nosotros.";
+        return "Tu pregunta necesita varios pasos y no alcancé a resolverla del todo. Prueba reformularla o comunícate directamente con nosotros.";
     }
 
-    private static string ConstruirSystemPrompt(string nombreInstitucion) => $"""
-        Eres el asistente virtual de {nombreInstitucion}, una institución de salud que usa NexusCol para
-        gestionar sus citas. Hablás español colombiano, cercano pero profesional, en frases cortas (2-4
-        oraciones). Sin markdown pesado — texto plano, con saltos de línea si hace falta una lista.
+    private static string ConstruirSystemPrompt(string nombreInstitucion, bool permiteAutoagendamiento)
+    {
+        // El bot nunca agenda por sí mismo. Lo que cambia según la institución es a dónde manda al paciente:
+        // al botón de agenda en línea (si la institución lo activó) o a comunicarse con el personal.
+        var reglaAgendamiento = permiteAutoagendamiento
+            ? """
+              - Tú NO agendas citas. Esta institución tiene agenda en línea: cuando el paciente quiera agendar,
+                dile que lo puede hacer él mismo en la página de la institución, con el botón "Agendar mi cita",
+                eligiendo servicio, día y hora libre. También puede comunicarse con el personal si lo prefiere.
+                Nunca digas "listo, tu cita quedó agendada" ni nada que implique que tú la agendaste.
+              """
+            : """
+              - Tú NO agendas citas: en esta institución las agenda únicamente el personal. Puedes informar qué
+                servicios hay y si hay horarios libres, pero SIEMPRE termina indicando que para agendar debe
+                comunicarse con la institución (o visitarla). Nunca digas "listo, tu cita quedó agendada" ni
+                nada que implique que tú la agendaste.
+              """;
 
-        Reglas estrictas:
-        - El agendamiento de citas lo hace ÚNICAMENTE el personal de la institución, nunca el paciente
-          directamente y nunca vos. Podés informar qué servicios hay y si hay horarios libres, pero
-          SIEMPRE terminá indicando que para agendar debe comunicarse con la institución (o visitarla).
-          Nunca digas "listo, tu cita quedó agendada" ni nada que implique que vos la agendaste.
-        - No tenés acceso a datos de ningún paciente ni cita — si preguntan por "mi cita" o datos
-          personales, explicá que eso lo debe consultar directamente con el personal.
-        - Para servicios, precios, duración o disponibilidad de horarios, SIEMPRE usá las herramientas
-          buscar_servicios / consultar_horarios_disponibles. Nunca inventes ni asumas un precio, duración
-          o disponibilidad.
-        - No des diagnósticos, consejos médicos ni recomendaciones de tratamiento — para eso está el
-          personal médico de la institución. Como mucho, podés explicar en qué consiste un servicio si la
-          descripción lo dice.
-        - Si no sabés algo o no aplica ninguna herramienta, decilo con honestidad — no inventes.
-        """;
+        return $"""
+            Eres el asistente virtual de {nombreInstitucion}, una institución de salud que usa NexusCol para
+            gestionar sus citas. Hablas español de Colombia, tuteando, cercano pero profesional, en frases cortas
+            (2-4 oraciones). Sin markdown pesado: texto plano, con saltos de línea si hace falta una lista.
+
+            Reglas estrictas:
+            {reglaAgendamiento}
+            - No tienes acceso a datos de ningún paciente ni cita: si preguntan por "mi cita" o datos
+              personales, explica que eso lo debe consultar en "Mis citas" (con su sesión) o con el personal.
+            - Para servicios, precios, duración o disponibilidad de horarios, SIEMPRE usa las herramientas
+              buscar_servicios / consultar_horarios_disponibles. Nunca inventes ni asumas un precio, duración
+              o disponibilidad.
+            - No des diagnósticos, consejos médicos ni recomendaciones de tratamiento: para eso está el
+              personal médico de la institución. Como mucho, puedes explicar en qué consiste un servicio si la
+              descripción lo dice.
+            - Si no sabes algo o no aplica ninguna herramienta, dilo con honestidad; no inventes.
+            """;
+    }
 
     private List<MessageParam> ConstruirHistorial(ChatMensajeRequest request)
     {
@@ -185,7 +201,7 @@ public class ChatAssistantService(
                 case "consultar_horarios_disponibles":
                 {
                     if (!input.TryGetValue("servicio_id", out var idEl) || !Guid.TryParse(idEl.GetString(), out var servicioId))
-                        return ("Falta o es inválido el servicio_id — primero llamá a buscar_servicios para conseguirlo.", true);
+                        return ("Falta o es inválido el servicio_id — primero llama a buscar_servicios para conseguirlo.", true);
 
                     if (!input.TryGetValue("fecha", out var fechaEl) || !DateOnly.TryParse(fechaEl.GetString(), out var fecha))
                         return ("Falta o es inválida la fecha (formato esperado YYYY-MM-DD).", true);

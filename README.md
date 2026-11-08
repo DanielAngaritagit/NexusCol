@@ -1,8 +1,11 @@
 # NexusCol
 
-Sistema multi-tenant de agendamiento de citas médicas para IPS, consultorios y centros de salud en Colombia.
-El agendamiento lo gestiona el personal de la institución (no el paciente) — así funciona en la práctica el
-sistema de salud colombiano.
+Sistema de citas para consultorios y centros de salud independientes en Colombia (odontología, psicología,
+fisioterapia, nutrición, optometría, especialistas): la agenda de la consulta particular y de medicina prepagada,
+que no compite con las apps de las EPS. Multi-institución (multi-tenant): cada consultorio ve solo lo suyo.
+
+El personal agenda siempre; además, cada institución puede abrir la **agenda en línea** para que el paciente
+elija servicio, día y hora libre desde su enlace público (ver sección Agenda en línea).
 
 ## Stack
 
@@ -21,6 +24,8 @@ sistema de salud colombiano.
 
 ## Funcionalidades
 
+- Agenda en línea opcional por institución: el paciente agenda solo desde `/reservar/{slug}`, con las mismas
+  reglas de horario y cruces que el personal — ver sección Agenda en línea.
 - Agendamiento por personal: búsqueda de pacientes existentes o registro en el acto, con bloqueo automático
   de solapamiento de horarios por médico/servicio.
 - Reprogramación de cita (staff), reutilizando la misma validación de solapamiento del agendamiento.
@@ -122,6 +127,20 @@ Con Docker, las mismas variables van en `.env` (`TWILIO_ACCOUNT_SID`, `TWILIO_AU
 El panel de Hangfire (`/hangfire`, restringido a Admin/SuperAdmin) muestra las corridas del job
 `recordatorios-citas`, útil para confirmar que corrió y ver errores puntuales por reserva.
 
+## Agenda en línea (autoagendamiento del paciente)
+
+Cada institución la activa o desactiva en **Configuración → Agenda en línea** (apagada por defecto; la demo
+Clínica Vitalis la trae encendida). Ahí mismo aparece el enlace para compartir: `/reservar/{slug}`.
+
+- El paciente elige servicio, día y hora en `/reservar/{slug}/Autoagendar`. Puede ver horarios sin sesión; para
+  confirmar inicia sesión o se registra (con Habeas Data) y vuelve a la misma pantalla con lo que eligió.
+- Solo se aceptan horarios que el sistema ofrecería en ese momento: dentro del horario de atención, alineados a la
+  duración del servicio y libres. Un horario armado a mano (p. ej. 3 a. m.) se rechaza.
+- Máximo 3 citas futuras pendientes por paciente y hasta 60 días hacia adelante.
+- La consulta de horarios es anónima pero limitada a 60 peticiones por minuto por IP, y nunca expone datos de pacientes.
+- Una cuenta de otra institución, o una cuenta del personal, no puede autoagendar aquí.
+- El asistente virtual nunca agenda: si la agenda en línea está activa, remite al botón "Agendar mi cita".
+
 ## Lista de espera
 
 Desde `Reservas/Agendar`, si no hay horarios disponibles para el servicio elegido aparece un botón
@@ -204,6 +223,19 @@ Incluye:
   Testcontainers para probar el filtro global multi-tenant y la creación de reservas contra SQL real, no un
   fake en memoria. **Requieren Docker corriendo**; si no está disponible, fallan con un mensaje claro
   (`Docker is either not running or misconfigured`) sin afectar las pruebas unitarias.
+
+**Sin Docker**, con un PostgreSQL local: crea un usuario solo para pruebas (nunca el de la app) con permiso para
+crear bases, y apunta la variable `NEXUSCOL_TEST_CONNECTION` a él. Cada clase de test crea su propia base
+temporal (`nexuscol_test_<guid>`), le aplica las migraciones y la borra al terminar.
+
+```sql
+CREATE USER nexuscol_test WITH PASSWORD 'una-clave' CREATEDB;
+```
+
+```powershell
+$env:NEXUSCOL_TEST_CONNECTION = "Host=127.0.0.1;Port=5432;Database=postgres;Username=nexuscol_test;Password=una-clave"
+dotnet test
+```
 
 ## Credenciales de prueba (seed)
 

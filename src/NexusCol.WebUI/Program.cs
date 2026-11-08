@@ -90,6 +90,13 @@ builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Horarios libres de la agenda pública: es anónima, así que se limita por IP para que no se use para
+    // barrer la agenda de una institución a gran velocidad.
+    options.AddPolicy("agenda-publica", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = 60, QueueLimit = 0 }));
+
     options.AddPolicy("chat", httpContext =>
     {
         var clave = httpContext.User.Identity?.IsAuthenticated == true

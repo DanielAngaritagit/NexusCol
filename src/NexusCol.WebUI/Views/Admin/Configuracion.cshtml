@@ -47,6 +47,25 @@
 
                     <hr />
 
+                    <h2 class="h6 mb-2">Agenda en línea</h2>
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="PermiteAutoagendamiento" class="form-check-input" role="switch" />
+                        <label asp-for="PermiteAutoagendamiento" class="form-check-label"></label>
+                    </div>
+                    <p class="text-nexus-muted small mb-1">
+                        Tus pacientes eligen servicio, día y hora desde tu página pública, sin llamar. Solo ven horarios libres
+                        dentro de tu horario de atención, y tu personal puede reprogramar o cancelar como siempre.
+                    </p>
+                    @{ var enlacePublico = $"{Context.Request.Scheme}://{Context.Request.Host}/reservar/{Model.Slug}"; }
+                    <div class="input-group input-group-sm mb-4">
+                        <span class="input-group-text">Tu enlace</span>
+                        <input type="text" class="form-control" value="@enlacePublico" readonly id="enlace-publico" aria-label="Enlace público de tu institución" />
+                        <button type="button" class="btn btn-outline-secondary" id="btn-copiar-enlace"
+                                onclick="navigator.clipboard.writeText(document.getElementById('enlace-publico').value).then(function(){var b=document.getElementById('btn-copiar-enlace');b.textContent='¡Copiado!';setTimeout(function(){b.textContent='Copiar';},1500);});">Copiar</button>
+                    </div>
+
+                    <hr />
+
                     <h2 class="h6 mb-3">Facturación y marca</h2>
                     <div class="row">
                         <div class="col-sm-4 mb-3">

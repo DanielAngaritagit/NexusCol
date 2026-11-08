@@ -13,7 +13,7 @@
                         <div class="mb-4"><i class="bi bi-calendar2-heart" style="font-size: 2.25rem;"></i></div>
                         <h2 class="h3 fw-bold mb-3">Bienvenido de nuevo</h2>
                         <p class="mb-4" style="opacity: 0.9;">
-                            Iniciá sesión para gestionar el agendamiento de tu institución o consultar tus citas.
+                            Inicia sesión para gestionar el agendamiento de tu institución o consultar tus citas.
                         </p>
                         <div class="d-flex align-items-center gap-2 mb-2 small">
                             <i class="bi bi-check-circle-fill"></i> Calendario en tiempo real por médico
@@ -30,7 +30,7 @@
                 <div class="col-lg-7">
                     <div class="auth-form-panel">
                         <h1 class="h4 mb-1">Iniciar sesión</h1>
-                        <p class="text-nexus-muted mb-4">Accedé a tu cuenta de NexusCol.</p>
+                        <p class="text-nexus-muted mb-4">Accede a tu cuenta de NexusCol.</p>
 
                         <form asp-controller="Account" asp-action="Login" method="post" novalidate>
                             <input type="hidden" asp-for="ReturnUrl" />
@@ -71,7 +71,7 @@
 
                         <hr class="my-4" />
                         <p class="text-center small mb-0">
-                            ¿No tenés cuenta?
+                            ¿No tienes cuenta?
                             <a asp-controller="Account" asp-action="Registro" asp-route-returnUrl="@Model.ReturnUrl">Regístrate</a>
                         </p>
 

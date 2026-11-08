@@ -1,21 +1,24 @@
 @{
-    ViewData["Title"] = "Inicio";
+    ViewData["Title"] = "Agenda de citas para consultorios";
+    var especialidades = new[]
+    {
+        ("bi-emoji-smile", "Odontología"), ("bi-chat-heart", "Psicología"), ("bi-person-walking", "Fisioterapia"),
+        ("bi-apple", "Nutrición"), ("bi-eyeglasses", "Optometría"), ("bi-heart-pulse", "Especialistas")
+    };
 }
 
-<div class="hero-section mb-5">
+<section class="hero-section mb-5" aria-labelledby="titulo-portada">
     <div class="row align-items-center">
         <div class="col-lg-9">
-            <span class="hero-pill"><i class="bi bi-stars"></i> Plataforma multi-tenant para el sector salud</span>
-            <h1 class="display-5 fw-bold mb-3">Agendamiento de citas médicas, sin choques de horario ni papeleo</h1>
-            <p class="lead mb-4" style="max-width: 640px;">
-                NexusCol es la plataforma multi-tenant de agendamiento clínico pensada para IPS, consultorios y centros
-                de salud en Colombia. El agendamiento lo gestiona el personal de la institución (no el paciente),
-                tal como funciona en la práctica: calendario en tiempo real por médico, pagos simulados estilo
-                Epayco/Wompi, cumplimiento de Habeas Data para datos de pacientes y reportes listos para exportar.
+            <span class="hero-pill"><i class="bi bi-stars"></i> Para consultorios y centros de salud independientes</span>
+            <h1 class="display-5 fw-bold mb-3" id="titulo-portada">Menos pacientes que no llegan.<br class="d-none d-md-inline" /> Tu agenda, siempre en orden.</h1>
+            <p class="lead mb-4" style="max-width: 660px;">
+                NexusCol es el sistema de citas para tu consulta particular: tus pacientes agendan en línea desde tu propio
+                enlace, reciben recordatorios por WhatsApp, SMS y correo, y tú ves todo en un solo calendario.
             </p>
             <div class="d-flex flex-column flex-sm-row gap-2">
                 <a class="btn btn-light btn-lg fw-semibold" asp-controller="Reservas" asp-action="Publico" asp-route-tenant="clinica-vitalis">
-                    <i class="bi bi-hospital me-1"></i> Ver demo — Clínica Vitalis
+                    <i class="bi bi-play-circle me-1"></i> Ver la demo como paciente
                 </a>
                 <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">
                     <i class="bi bi-box-arrow-in-right me-1"></i> Ya tengo cuenta
@@ -23,76 +26,142 @@
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<div class="row g-4 mb-5">
-    <div class="col-md-4">
-        <div class="feature-card">
-            <div class="feature-icon"><i class="bi bi-calendar2-check"></i></div>
-            <h5>Sin choques de horario</h5>
-            <p class="text-nexus-muted mb-0">Validación automática de solapamiento por médico y tipo de consulta, en tiempo real.</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="feature-card">
-            <div class="feature-icon"><i class="bi bi-credit-card"></i></div>
-            <h5>Checkout simulado</h5>
-            <p class="text-nexus-muted mb-0">Flujo de pasarela colombiana con estados Pendiente / Aprobado / Rechazado y webhooks.</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="feature-card">
-            <div class="feature-icon"><i class="bi bi-shield-lock"></i></div>
-            <h5>Habeas Data</h5>
-            <p class="text-nexus-muted mb-0">Consentimiento explícito y auditoría del tratamiento de datos de pacientes, conforme a la Ley 1581 de 2012.</p>
-        </div>
-    </div>
-</div>
+<section class="mb-5 text-center" aria-labelledby="titulo-para-quien">
+    <h2 class="h6 text-uppercase text-nexus-muted fw-semibold mb-3" id="titulo-para-quien" style="letter-spacing:.08em;">Pensado para</h2>
+    <ul class="list-unstyled d-flex flex-wrap justify-content-center gap-2 mb-0">
+        @foreach (var (icono, nombre) in especialidades)
+        {
+            <li class="chip-especialidad"><i class="bi @icono" aria-hidden="true"></i> @nombre</li>
+        }
+    </ul>
+</section>
 
-<div class="mb-5">
+<section class="mb-5" aria-labelledby="titulo-beneficios">
     <div class="text-center mb-4">
-        <h2 class="h3 fw-bold">¿Cómo funciona?</h2>
-        <p class="text-nexus-muted">Tres pasos, del lado del personal de la institución.</p>
+        <h2 class="h3 fw-bold" id="titulo-beneficios">Lo que tu consultorio gana</h2>
+        <p class="text-nexus-muted mb-0">Sin instalar nada: funciona en el computador de la recepción y en el celular.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-whatsapp"></i></div>
+                <h3 class="h5">Recordatorios automáticos</h3>
+                <p class="text-nexus-muted mb-0">Un día antes de la cita, el paciente recibe un recordatorio por WhatsApp, SMS y correo. Menos sillas vacías.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-calendar-plus"></i></div>
+                <h3 class="h5">Agenda en línea 24/7</h3>
+                <p class="text-nexus-muted mb-0">Comparte tu enlace en Instagram o WhatsApp: el paciente elige servicio, día y hora libre sin tener que llamar.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-calendar2-check"></i></div>
+                <h3 class="h5">Sin cruces de horario</h3>
+                <p class="text-nexus-muted mb-0">El sistema bloquea solapamientos por profesional y respeta tus días y horas de atención.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-hourglass-split"></i></div>
+                <h3 class="h5">Lista de espera</h3>
+                <p class="text-nexus-muted mb-0">Si alguien cancela, avisamos a los siguientes de la fila para que ese espacio no se pierda.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-journal-medical"></i></div>
+                <h3 class="h5">Historia clínica básica</h3>
+                <p class="text-nexus-muted mb-0">Nota de evolución por consulta con diagnóstico CIE-10, y el historial completo de cada paciente a un clic.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                <h3 class="h5">Cuentas claras</h3>
+                <p class="text-nexus-muted mb-0">Panel con las citas y los ingresos del mes, y reportes en PDF o Excel para tu contador.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5" aria-labelledby="titulo-como-funciona">
+    <div class="text-center mb-4">
+        <h2 class="h3 fw-bold" id="titulo-como-funciona">Empieza en una tarde</h2>
     </div>
     <div class="row g-4">
         <div class="col-md-4">
             <div class="d-flex gap-3">
-                <span class="step-circle">1</span>
+                <span class="step-circle flex-shrink-0">1</span>
                 <div>
-                    <h6 class="mb-1">Buscar o registrar al paciente</h6>
-                    <p class="text-nexus-muted small mb-0">Recepción busca al paciente por documento o correo, o lo registra en el acto.</p>
+                    <h3 class="h6 mb-1">Configura tu consultorio</h3>
+                    <p class="text-nexus-muted small mb-0">Tus servicios con precio y duración, tus horarios de atención y los profesionales del equipo.</p>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="d-flex gap-3">
-                <span class="step-circle">2</span>
+                <span class="step-circle flex-shrink-0">2</span>
                 <div>
-                    <h6 class="mb-1">Agendar la cita</h6>
-                    <p class="text-nexus-muted small mb-0">Elige servicio, médico y horario disponible — el sistema bloquea cruces automáticamente.</p>
+                    <h3 class="h6 mb-1">Comparte tu enlace</h3>
+                    <p class="text-nexus-muted small mb-0">Ponlo en tu bio de Instagram, tu perfil de WhatsApp Business o tu página web.</p>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="d-flex gap-3">
-                <span class="step-circle">3</span>
+                <span class="step-circle flex-shrink-0">3</span>
                 <div>
-                    <h6 class="mb-1">Notificación y pago</h6>
-                    <p class="text-nexus-muted small mb-0">El paciente recibe un correo de confirmación y puede pagar su copago en línea.</p>
+                    <h3 class="h6 mb-1">Atiende; del resto se encarga NexusCol</h3>
+                    <p class="text-nexus-muted small mb-0">Las citas llegan solas o las agenda tu recepción, y los recordatorios salen automáticamente.</p>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
+
+<section class="row g-4 mb-5" aria-labelledby="titulo-preguntas">
+    <div class="col-12">
+        <h2 class="h3 fw-bold text-center mb-1" id="titulo-preguntas">Preguntas frecuentes</h2>
+    </div>
+    <div class="col-lg-6">
+        <div class="feature-card">
+            <h3 class="h6">¿Reemplaza la app de mi EPS?</h3>
+            <p class="text-nexus-muted small mb-0">No. Las EPS tienen sus propios canales. NexusCol es la agenda de tu consultorio, para tus pacientes particulares y de medicina prepagada. Si además atiendes pacientes de EPS por convenio, también puedes registrarlos y calcular su copago.</p>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="feature-card">
+            <h3 class="h6">¿Y los datos de mis pacientes?</h3>
+            <p class="text-nexus-muted small mb-0">Cada consultorio ve solo su información. El registro pide la autorización de tratamiento de datos (Ley 1581 de 2012, Habeas Data) y queda auditada.</p>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="feature-card">
+            <h3 class="h6">¿Mis pacientes pueden agendar solos?</h3>
+            <p class="text-nexus-muted small mb-0">Si tú lo activas. La agenda en línea es opcional: puedes dejarla abierta o que solo tu recepción agende.</p>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="feature-card">
+            <h3 class="h6">¿Sirve si tengo varias sedes o varios profesionales?</h3>
+            <p class="text-nexus-muted small mb-0">Sí. Cada sede tiene su calendario, servicios y personal, y cada profesional ve su propia agenda.</p>
+        </div>
+    </div>
+</section>
 
 <div class="card border-0" style="background: var(--nexus-primary-light);">
     <div class="card-body p-4 p-md-5 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
-            <h3 class="h4 mb-1">¿Administrás varias sedes o negocios?</h3>
-            <p class="text-nexus-muted mb-0">NexusCol es multi-tenant: cada institución tiene su propio calendario, servicios, personal y facturación.</p>
+            <h2 class="h4 mb-1">Mira cómo lo vive tu paciente</h2>
+            <p class="text-nexus-muted mb-0">Agenda una cita de prueba en la Clínica Vitalis, nuestro consultorio de demostración.</p>
         </div>
-        <a class="btn btn-primary btn-lg flex-shrink-0" asp-controller="Account" asp-action="Login">
-            <i class="bi bi-arrow-right-circle me-1"></i> Entrar a mi cuenta
+        <a class="btn btn-primary btn-lg flex-shrink-0" asp-controller="Reservas" asp-action="Autoagendar" asp-route-tenant="clinica-vitalis">
+            <i class="bi bi-calendar-plus me-1"></i> Probar la agenda en línea
         </a>
     </div>
 </div>

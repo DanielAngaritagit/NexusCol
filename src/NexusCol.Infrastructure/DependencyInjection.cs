@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantProvider, TenantProvider>();
 
         services.AddScoped<IReservaService, ReservaService>();
+        services.AddScoped<IAutoagendamientoService, AutoagendamientoService>();
         services.AddScoped<IPagoService, PagoService>();
         services.AddScoped<IReporteService, ReporteService>();
 

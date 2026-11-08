@@ -138,7 +138,7 @@
                     <input type="date" id="fechaInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" disabled />
                 </div>
                 <div id="horariosContainer" class="d-flex flex-wrap gap-2 mb-3">
-                    <p class="text-nexus-muted small mb-0">Elegí un paciente y un servicio primero.</p>
+                    <p class="text-nexus-muted small mb-0">Elige un paciente y un servicio primero.</p>
                 </div>
 
                 <div class="mb-3">
@@ -285,7 +285,7 @@
 
     function confirmarAgendamiento(utc, btn) {
         if (!pacienteSeleccionadoId) {
-            alert('Primero elegí o registrá un paciente.');
+            alert('Primero elige o registra un paciente.');
             return;
         }
 
@@ -301,7 +301,7 @@
 
     async function agregarAListaEspera() {
         if (!pacienteSeleccionadoId) {
-            alert('Primero elegí o registrá un paciente.');
+            alert('Primero elige o registra un paciente.');
             return;
         }
 

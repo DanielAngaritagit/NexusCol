@@ -1,29 +1,50 @@
 @model List<ServicioReservable>
 @{
     var tenant = (Tenant)ViewBag.Tenant;
+    var agendaEnLinea = tenant.PermiteAutoagendamiento;
+    var cultura = new System.Globalization.CultureInfo("es-CO");
     ViewData["Title"] = tenant.Nombre;
 }
 
 <div class="hero-section mb-4" style="background: linear-gradient(135deg, @tenant.ColorPrimarioHex 0%, #111827 140%);">
-    <h1 class="h2 fw-bold mb-1">@tenant.Nombre</h1>
-    <p class="mb-0">Para agendar tu cita, comunicate directamente con la institución — el agendamiento lo gestiona nuestro personal.</p>
+    <h1 class="h2 fw-bold mb-2">@tenant.Nombre</h1>
+    @if (agendaEnLinea)
+    {
+        <p class="mb-3" style="max-width: 560px;">Agenda tu cita en línea en menos de un minuto: eliges el servicio, el día y la hora, y te llega la confirmación por correo.</p>
+        <a class="btn btn-light btn-lg fw-semibold" asp-controller="Reservas" asp-action="Autoagendar" asp-route-tenant="@tenant.Slug">
+            <i class="bi bi-calendar-plus me-1"></i> Agendar mi cita
+        </a>
+    }
+    else
+    {
+        <p class="mb-0">Para agendar tu cita, comunícate con la institución: nuestro personal te asigna el horario.</p>
+    }
 </div>
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <h2 class="h5 mb-3">Servicios disponibles</h2>
+        <h2 class="h5 mb-3">Servicios</h2>
+        @if (!Model.Any())
+        {
+            <p class="text-nexus-muted">Esta institución todavía no ha publicado servicios.</p>
+        }
         <div class="row g-3">
             @foreach (var servicio in Model)
             {
                 <div class="col-sm-6">
                     <div class="card h-100">
-                        <div class="card-body">
+                        <div class="card-body d-flex flex-column">
                             <h3 class="h6 mb-1">@servicio.Nombre</h3>
                             <p class="text-nexus-muted small mb-2">@servicio.Descripcion</p>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-semibold">@servicio.Precio.ToString("C0", new System.Globalization.CultureInfo("es-CO"))</span>
-                                <span class="badge bg-light text-dark border">@servicio.DuracionMinutos min</span>
+                            <div class="d-flex justify-content-between align-items-center mt-auto">
+                                <span class="fw-semibold">@servicio.Precio.ToString("C0", cultura)</span>
+                                <span class="badge bg-light text-dark border"><i class="bi bi-clock me-1"></i>@servicio.DuracionMinutos min</span>
                             </div>
+                            @if (agendaEnLinea)
+                            {
+                                <a class="btn btn-outline-primary btn-sm mt-3" asp-controller="Reservas" asp-action="Autoagendar"
+                                   asp-route-tenant="@tenant.Slug" asp-route-servicioId="@servicio.Id">Agendar este servicio</a>
+                            }
                         </div>
                     </div>
                 </div>
@@ -35,11 +56,12 @@
         <div class="card">
             <div class="card-body">
                 <h2 class="h6 mb-3">Contacto</h2>
-                <p class="mb-1"><strong>Teléfono:</strong> @tenant.TelefonoContacto</p>
-                <p class="mb-3"><strong>Correo:</strong> @tenant.EmailContacto</p>
-                <p class="text-nexus-muted small mb-0">
-                    ¿Ya tenés una cita agendada? Iniciá sesión para verla y pagarla.
-                </p>
+                @if (!string.IsNullOrWhiteSpace(tenant.TelefonoContacto))
+                {
+                    <p class="mb-1"><i class="bi bi-telephone me-1 text-nexus-muted"></i><a href="tel:@tenant.TelefonoContacto.Replace(" ", "")" class="text-decoration-none">@tenant.TelefonoContacto</a></p>
+                }
+                <p class="mb-3"><i class="bi bi-envelope me-1 text-nexus-muted"></i><a href="mailto:@tenant.EmailContacto" class="text-decoration-none">@tenant.EmailContacto</a></p>
+                <p class="text-nexus-muted small mb-0">¿Ya tienes una cita? Inicia sesión para verla, pagarla o cancelarla.</p>
                 <a class="btn btn-primary w-100 mt-2" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
             </div>
         </div>

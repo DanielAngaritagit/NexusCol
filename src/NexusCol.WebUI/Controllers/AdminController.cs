@@ -131,6 +131,8 @@ public class AdminController(
             DiasLaborales = tenant.DiasLaborales.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList(),
             IvaPorcentajeDefecto = tenant.IvaPorcentajeDefecto,
             PermitePropina = tenant.PermitePropina,
+            PermiteAutoagendamiento = tenant.PermiteAutoagendamiento,
+            Slug = tenant.Slug,
             ColorPrimarioHex = tenant.ColorPrimarioHex
         });
     }
@@ -144,9 +146,13 @@ public class AdminController(
             ModelState.AddModelError(nameof(model.HoraCierreLocal), "La hora de cierre debe ser posterior a la de apertura.");
 
         if (model.DiasLaborales.Count == 0)
-            ModelState.AddModelError(nameof(model.DiasLaborales), "Elegí al menos un día laboral.");
+            ModelState.AddModelError(nameof(model.DiasLaborales), "Elige al menos un día laboral.");
 
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid)
+        {
+            model.Slug = await db.Tenants.Where(t => t.Id == TenantId).Select(t => t.Slug).SingleAsync();
+            return View(model);
+        }
 
         var tenant = await db.Tenants.SingleAsync(t => t.Id == TenantId);
         tenant.HoraAperturaLocal = model.HoraAperturaLocal;
@@ -154,6 +160,7 @@ public class AdminController(
         tenant.DiasLaborales = string.Join(',', model.DiasLaborales.Order());
         tenant.IvaPorcentajeDefecto = model.IvaPorcentajeDefecto;
         tenant.PermitePropina = model.PermitePropina;
+        tenant.PermiteAutoagendamiento = model.PermiteAutoagendamiento;
         tenant.ColorPrimarioHex = model.ColorPrimarioHex;
         await db.SaveChangesAsync();
 

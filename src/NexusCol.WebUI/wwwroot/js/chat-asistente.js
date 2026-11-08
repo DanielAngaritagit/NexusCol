@@ -74,7 +74,7 @@
             ocultarEscribiendo();
 
             if (!resp.ok) {
-                agregarMensaje('No pude responder justo ahora. Probá de nuevo en un momento.', 'error');
+                agregarMensaje('No pude responder justo ahora. Prueba de nuevo en un momento.', 'error');
                 return;
             }
 
@@ -86,7 +86,7 @@
             if (historial.length > 20) historial = historial.slice(-20);
         } catch (err) {
             ocultarEscribiendo();
-            agregarMensaje('No pude conectarme. Revisá tu conexión e intentá de nuevo.', 'error');
+            agregarMensaje('No pude conectarme. Revisa tu conexión e intenta de nuevo.', 'error');
         } finally {
             enviando = false;
         }

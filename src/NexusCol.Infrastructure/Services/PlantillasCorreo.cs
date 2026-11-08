@@ -39,10 +39,10 @@ public static class PlantillasCorreo
                         </tr>
                     </table>
                     <p style="font-size: 14px; color: #6b7280;">
-                        Iniciá sesión en NexusCol para ver el detalle de tu cita o realizar el pago si corresponde.
+                        Inicia sesión en NexusCol para ver el detalle de tu cita o realizar el pago si corresponde.
                     </p>
                     <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0;">
-                        Si no reconocés esta cita, comunicate con {tenant.Nombre} al {tenant.TelefonoContacto}.
+                        Si no reconoces esta cita, comunícate con {tenant.Nombre} al {tenant.TelefonoContacto}.
                     </p>
                 </div>
             </div>
@@ -78,10 +78,10 @@ public static class PlantillasCorreo
                         </tr>
                     </table>
                     <p style="font-size: 14px; color: #6b7280;">
-                        Iniciá sesión en NexusCol para ver el detalle de tu cita.
+                        Inicia sesión en NexusCol para ver el detalle de tu cita.
                     </p>
                     <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0;">
-                        Si no reconocés este cambio, comunicate con {tenant.Nombre} al {tenant.TelefonoContacto}.
+                        Si no reconoces este cambio, comunícate con {tenant.Nombre} al {tenant.TelefonoContacto}.
                     </p>
                 </div>
             </div>
@@ -116,7 +116,7 @@ public static class PlantillasCorreo
                         </tr>
                     </table>
                     <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0;">
-                        Si no podés asistir, cancelá o reprogramá tu cita desde NexusCol, o comunicate con {tenant.Nombre} al {tenant.TelefonoContacto}.
+                        Si no puedes asistir, cancela o reprograma tu cita desde NexusCol, o comunícate con {tenant.Nombre} al {tenant.TelefonoContacto}.
                     </p>
                 </div>
             </div>
@@ -130,7 +130,7 @@ public static class PlantillasCorreo
     {
         var fechaLocal = fechaInicioUtc.AHoraColombia();
         return $"{tenant.Nombre}: recordatorio de tu cita de {servicio.Nombre} el " +
-               $"{fechaLocal.ToString("dd/MM 'a las' HH:mm", CulturaCo)}. Si no podés asistir, cancelala o reprograma desde NexusCol.";
+               $"{fechaLocal.ToString("dd/MM 'a las' HH:mm", CulturaCo)}. Si no puedes asistir, cancélala o reprográmala desde NexusCol.";
     }
 
     public static (string Asunto, string Html) CupoListaEsperaDisponible(Tenant tenant, string pacienteNombre, ServicioReservable servicio)
@@ -145,10 +145,10 @@ public static class PlantillasCorreo
                 <div style="border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px; padding: 24px;">
                     <p style="margin-top: 0;">Hola {pacienteNombre},</p>
                     <p>Estabas en la lista de espera de <strong>{servicio.Nombre}</strong> y se acaba de liberar un cupo.</p>
-                    <p>Los cupos se asignan por orden de llegada — comunicate cuanto antes con {tenant.Nombre}
+                    <p>Los cupos se asignan por orden de llegada — comunícate cuanto antes con {tenant.Nombre}
                        al {tenant.TelefonoContacto ?? tenant.EmailContacto} para agendarlo.</p>
                     <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0;">
-                        Si ya no te interesa, podés ignorarlo o avisarnos para sacarte de la lista.
+                        Si ya no te interesa, puedes ignorarlo o avisarnos para sacarte de la lista.
                     </p>
                 </div>
             </div>
@@ -159,5 +159,5 @@ public static class PlantillasCorreo
 
     public static string CupoListaEsperaTexto(Tenant tenant, ServicioReservable servicio) =>
         $"{tenant.Nombre}: se liberó un cupo de {servicio.Nombre}. Los cupos se asignan por orden de llegada — " +
-        $"comunicate ya al {tenant.TelefonoContacto ?? tenant.EmailContacto} para agendarlo.";
+        $"comunícate ya al {tenant.TelefonoContacto ?? tenant.EmailContacto} para agendarlo.";
 }

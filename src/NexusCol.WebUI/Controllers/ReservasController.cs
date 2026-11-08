@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using NexusCol.Application.DTOs;
 using NexusCol.Application.Interfaces;
@@ -14,12 +15,13 @@ using NexusCol.Infrastructure.Persistence;
 namespace NexusCol.WebUI.Controllers;
 
 /// <summary>
-/// El agendamiento lo hace el personal de la IPS/EPS (Admin/Operador), no el paciente: así funciona en la
-/// práctica el sistema de salud colombiano — el paciente no se autoagenda, lo agenda la entidad de salud.
-/// El paciente solo consulta y paga sus propias citas (ver MisReservas/Detalle/Checkout).
+/// El personal (Admin/Operador) agenda siempre. Además, cada institución puede activar el autoagendamiento
+/// (Tenant.PermiteAutoagendamiento): el paciente elige servicio, día y hora libre desde la página pública
+/// /reservar/{slug}. Con la opción apagada, el paciente solo consulta y paga sus citas (MisReservas/Detalle/Checkout).
 /// </summary>
 public class ReservasController(
     IReservaService reservaService,
+    IAutoagendamientoService autoagendamientoService,
     INotaClinicaService notaClinicaService,
     ITenantProvider tenantProvider,
     ApplicationDbContext db,
@@ -30,7 +32,8 @@ public class ReservasController(
 
     private Guid UsuarioId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    /// <summary>Página pública informativa de un negocio: /reservar/{tenant} — muestra servicios y datos de contacto. No permite autoagendar.</summary>
+    /// <summary>Página pública de una institución: /reservar/{tenant} — servicios, contacto y, si la institución lo
+    /// activó, el acceso al autoagendamiento.</summary>
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> Publico(string tenant)
@@ -47,6 +50,100 @@ public class ReservasController(
         return View(servicios);
     }
 
+    // ---------------------------------------------------------------------
+    // Autoagendamiento del paciente (solo si la institución lo activó).
+    // Las reglas de negocio viven en IAutoagendamientoService; acá solo va lo web: quién mira y a dónde se redirige.
+    // ---------------------------------------------------------------------
+
+    /// <summary>
+    /// Con sesión iniciada, el tenant de la petición sale del claim de la cuenta, no de la URL (ver TenantProvider):
+    /// una cuenta de otra institución no puede ver ni agendar en esta. Se distingue para darle un mensaje claro.
+    /// </summary>
+    private SesionAutoagenda ClasificarSesion(Guid tenantIdDeLaUrl)
+    {
+        if (User.Identity?.IsAuthenticated != true) return SesionAutoagenda.Anonimo;
+        if (tenantProvider.TenantIdActual != tenantIdDeLaUrl) return SesionAutoagenda.OtraInstitucion;
+        return User.IsInRole(AppRoles.Cliente) ? SesionAutoagenda.Paciente : SesionAutoagenda.Personal;
+    }
+
+    private static DateOnly HoyEnColombia() => DateOnly.FromDateTime(DateTime.UtcNow.AHoraColombia());
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Autoagendar(string tenant, Guid? servicioId, DateOnly? fecha)
+    {
+        var tenantEntity = await db.Tenants.SingleOrDefaultAsync(t => t.Slug == tenant && t.Activo);
+        if (tenantEntity is null) return NotFound();
+        if (!tenantEntity.PermiteAutoagendamiento) return RedirectToAction(nameof(Publico), new { tenant });
+
+        var sesion = ClasificarSesion(tenantEntity.Id);
+        var servicios = sesion == SesionAutoagenda.OtraInstitucion
+            ? []
+            : await db.Servicios
+                .Where(s => s.TenantId == tenantEntity.Id && s.Activo)
+                .OrderBy(s => s.Nombre)
+                .ToListAsync();
+
+        var hoy = HoyEnColombia();
+        var maxima = hoy.AddDays(IAutoagendamientoService.DiasMaximosAnticipacion);
+        ViewBag.Tenant = tenantEntity;
+        ViewBag.Sesion = sesion;
+        ViewBag.ServicioIdInicial = servicioId;
+        ViewBag.FechaMinima = hoy;
+        ViewBag.FechaMaxima = maxima;
+        ViewBag.FechaInicial = fecha is { } f && f >= hoy && f <= maxima ? f : await autoagendamientoService.DiaInicialAsync(tenantEntity.Id);
+        return View(servicios);
+    }
+
+    /// <summary>Horarios libres para el autoagendamiento (AJAX, anónimo: solo expone disponibilidad, nunca datos de pacientes).</summary>
+    [HttpGet]
+    [AllowAnonymous]
+    [EnableRateLimiting("agenda-publica")]
+    public async Task<IActionResult> HorariosPublicos(string tenant, Guid servicioId, DateOnly fecha)
+    {
+        var tenantEntity = await db.Tenants.SingleOrDefaultAsync(t => t.Slug == tenant && t.Activo);
+        if (tenantEntity is null || !tenantEntity.PermiteAutoagendamiento) return NotFound();
+        if (ClasificarSesion(tenantEntity.Id) == SesionAutoagenda.OtraInstitucion) return Forbid();
+
+        var horarios = await autoagendamientoService.ObtenerHorariosAsync(tenantEntity.Id, servicioId, fecha);
+        return Json(horarios.Select(h => new
+        {
+            epochMs = new DateTimeOffset(DateTime.SpecifyKind(h, DateTimeKind.Utc)).ToUnixTimeMilliseconds(),
+            local = h.AHoraColombia().ToString("HH:mm")
+        }));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Cliente)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmarAutoagendamiento(string tenant, Guid servicioId, long fechaInicioEpochMs, string? notas)
+    {
+        var tenantEntity = await db.Tenants.SingleOrDefaultAsync(t => t.Slug == tenant && t.Activo);
+        if (tenantEntity is null || !tenantEntity.PermiteAutoagendamiento) return NotFound();
+        if (ClasificarSesion(tenantEntity.Id) != SesionAutoagenda.Paciente) return Forbid();
+
+        if (fechaInicioEpochMs < 0 || fechaInicioEpochMs > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds())
+        {
+            TempData["Error"] = "El horario elegido no es válido.";
+            return RedirectToAction(nameof(Autoagendar), new { tenant, servicioId });
+        }
+
+        var fechaInicioUtc = DateTimeOffset.FromUnixTimeMilliseconds(fechaInicioEpochMs).UtcDateTime;
+        var resultado = await autoagendamientoService.AgendarAsync(tenantEntity.Id, UsuarioId, servicioId, fechaInicioUtc, notas);
+
+        if (!resultado.EsExitoso)
+        {
+            TempData["Error"] = string.Join(" ", resultado.Errores);
+            var fechaLocal = DateOnly.FromDateTime(fechaInicioUtc.AHoraColombia());
+            return RedirectToAction(nameof(Autoagendar), new { tenant, servicioId, fecha = fechaLocal.ToString("yyyy-MM-dd") });
+        }
+
+        TempData["Mensaje"] = "¡Listo! Tu cita quedó agendada. Te enviamos la confirmación por correo.";
+        // Ruta "default" explícita: con RedirectToAction se heredaría el {tenant} de /reservar/{tenant}/... y
+        // el detalle quedaría en /reservar/{slug}/Detalle/{id} en vez de /Reservas/Detalle/{id}.
+        return RedirectToRoute("default", new { controller = "Reservas", action = nameof(Detalle), id = resultado.Valor });
+    }
+
     [HttpGet]
     [Authorize(Roles = AppRoles.Cliente)]
     public async Task<IActionResult> MisReservas()
@@ -57,6 +154,11 @@ public class ReservasController(
             .Where(r => r.TenantId == TenantId && r.ClienteId == UsuarioId)
             .OrderByDescending(r => r.FechaInicioUtc)
             .ToListAsync();
+
+        ViewBag.SlugAutoagenda = await db.Tenants
+            .Where(t => t.Id == TenantId && t.Activo && t.PermiteAutoagendamiento)
+            .Select(t => t.Slug)
+            .SingleOrDefaultAsync();
 
         return View(reservas);
     }
@@ -377,4 +479,13 @@ public class ReservasController(
 
         return RedirectToAction(nameof(Detalle), new { id });
     }
+}
+
+/// <summary>Quién está mirando la agenda pública de una institución.</summary>
+public enum SesionAutoagenda
+{
+    Anonimo,
+    Paciente,
+    Personal,
+    OtraInstitucion
 }

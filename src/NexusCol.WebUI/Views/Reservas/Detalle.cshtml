@@ -122,7 +122,7 @@
                     @if (Model.Estado is EstadoReserva.Pendiente or EstadoReserva.Confirmada)
                     {
                         <form asp-controller="Reservas" asp-action="Cancelar" asp-route-id="@Model.Id" method="post"
-                              onsubmit="return confirm('¿Seguro que querés cancelar esta reserva?');">
+                              onsubmit="return confirm('¿Seguro que quieres cancelar esta reserva?');">
                             <input type="hidden" name="motivo" value="Cancelada desde el detalle de la reserva." />
                             <button type="submit" class="btn btn-outline-danger">Cancelar reserva</button>
                         </form>

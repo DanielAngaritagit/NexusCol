@@ -36,8 +36,10 @@ public static class DbSeeder
                 EmailContacto = "contacto@clinicavitalis.co",
                 TelefonoContacto = "+57 300 456 7890",
                 ColorPrimarioHex = "#2563EB",
-                IvaPorcentajeDefecto = 19m,
-                PermitePropina = true,
+                IvaPorcentajeDefecto = 0m,
+                PermitePropina = false,
+                // La demo muestra el autoagendamiento encendido para que se pueda probar desde /reservar/clinica-vitalis.
+                PermiteAutoagendamiento = true,
                 Activo = true
             };
             db.Tenants.Add(tenant);
